@@ -1,0 +1,35 @@
+
+import React, { useState } from 'react';
+import { Navigation } from './components/Navigation';
+import { Landing } from './components/Landing';
+import { Dashboard } from './components/Dashboard';
+import { ApiDocs } from './components/ApiDocs';
+import { AppView } from './types';
+
+const App: React.FC = () => {
+  const [currentView, setView] = useState<AppView>(AppView.LANDING);
+
+  return (
+    <div className="min-h-screen bg-slate-950 selection:bg-orange-500/40">
+      <Navigation currentView={currentView} setView={setView} />
+      
+      <main className="animate-in fade-in duration-700">
+        {currentView === AppView.LANDING && <Landing setView={setView} />}
+        {currentView === AppView.DASHBOARD && <Dashboard />}
+        {currentView === AppView.API_DOCS && <ApiDocs />}
+      </main>
+
+      {/* Persistence Floating Help / CTA for mobile */}
+      <div className="fixed bottom-6 right-6 z-50 md:hidden">
+        <button 
+          onClick={() => setView(AppView.DASHBOARD)}
+          className="bg-orange-600 w-14 h-14 rounded-full flex items-center justify-center text-white shadow-2xl shadow-orange-600/50 hover:scale-110 active:scale-90 transition-transform"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default App;

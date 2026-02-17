@@ -1,0 +1,7 @@
+{
+  "name": "Phoenix AI Data Integrator",
+  "description": "An industrial-grade AI system that converts messy invoices, scans, and PDFs into structured JSON/Excel data in seconds.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
