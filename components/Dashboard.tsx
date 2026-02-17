@@ -109,6 +109,13 @@ export const Dashboard: React.FC = () => {
             <p className="text-[10px] text-slate-500 mt-2 uppercase tracking-widest font-black">Industrial Multi-Page Enabled</p>
           </div>
 
+          {error && (
+            <div className="mt-4 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+              <p className="text-xs text-red-500 font-bold mb-1">Error Detected</p>
+              <p className="text-[10px] text-red-400 leading-tight">{error}</p>
+            </div>
+          )}
+
           {preview && (
             <div className="mt-6 animate-in slide-in-from-bottom-2">
               <div className="relative aspect-[3/4] rounded-lg overflow-hidden border border-slate-800 bg-slate-900 shadow-2xl">
@@ -248,20 +255,17 @@ export const Dashboard: React.FC = () => {
 
               <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <button 
-                  onClick={() => {}} // Integration Placeholder
                   className="bg-orange-600 hover:bg-orange-500 text-white font-black py-4 rounded-xl flex items-center justify-center gap-3 transition-all shadow-xl shadow-orange-600/20 active:scale-95 group"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="group-hover:translate-x-1 transition-transform"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                   Sync to ERP Cloud
                 </button>
                 <button 
-                  onClick={() => {}} // Integration Placeholder
                   className="border border-white/10 hover:bg-white/5 py-4 rounded-xl font-bold flex items-center justify-center gap-3 transition-all text-slate-300"
                 >
                   <span className="text-orange-500 font-black">1C</span> / <span className="text-blue-500 font-black">SAP</span> Direct
                 </button>
                 <button 
-                  onClick={() => {}} // Integration Placeholder
                   className="border border-white/10 hover:bg-white/5 py-4 rounded-xl font-bold flex items-center justify-center gap-3 transition-all text-slate-300"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>

@@ -2,9 +2,14 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { ExtractionResult } from "../types";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
-
 export const extractDataFromImage = async (base64Data: string, mimeType: string): Promise<ExtractionResult> => {
+  const apiKey = process.env.API_KEY;
+  
+  if (!apiKey) {
+    throw new Error("API_KEY is not configured in environment variables. Please check your Vercel settings.");
+  }
+
+  const ai = new GoogleGenAI({ apiKey });
   const startTime = Date.now();
   
   const response = await ai.models.generateContent({
