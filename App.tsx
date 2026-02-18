@@ -8,6 +8,7 @@ import { MarketingStudio } from './components/MarketingStudio';
 import { Pricing } from './components/Pricing';
 import { SupportModal } from './components/SupportModal';
 import { Profile } from './components/Profile';
+import { AdminPanel } from './components/AdminPanel';
 import { AppView, UserProfile, ProcessingMode } from './types';
 
 const MOCK_USER: UserProfile = {
@@ -31,7 +32,6 @@ const MOCK_USER: UserProfile = {
       doc_type: "INVOICE", 
       items: [], 
       verification_notes: "OK", 
-      // Fixed: Replaced require('./types').ProcessingMode with static enum usage
       metadata: { processingTimeMs: 1200, mode: ProcessingMode.INVOICE } 
     },
     { 
@@ -42,7 +42,6 @@ const MOCK_USER: UserProfile = {
       doc_type: "BLUEPRINT", 
       items: [], 
       verification_notes: "OK", 
-      // Fixed: Replaced require('./types').ProcessingMode with static enum usage
       metadata: { processingTimeMs: 4500, mode: ProcessingMode.BLUEPRINT } 
     }
   ]
@@ -70,6 +69,7 @@ const App: React.FC = () => {
         {currentView === AppView.API_DOCS && <ApiDocs />}
         {currentView === AppView.MARKETING_STUDIO && <MarketingStudio setView={setView} />}
         {currentView === AppView.PRICING && <Pricing setView={setView} />}
+        {currentView === AppView.ADMIN_PANEL && <AdminPanel />}
       </main>
 
       <SupportModal isOpen={isSupportOpen} onClose={() => setSupportOpen(false)} initialError={activeError} />
@@ -80,6 +80,7 @@ const App: React.FC = () => {
               <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-600">&copy; 2024 PHOENIX INDUSTRIAL SYSTEMS</span>
            </div>
            <div className="flex gap-8 text-[9px] font-black uppercase tracking-widest text-slate-500">
+              <button onClick={() => setView(AppView.ADMIN_PANEL)} className="hover:text-white transition-colors">Admin HQ</button>
               <button onClick={() => setView(AppView.PROFILE)} className="hover:text-white transition-colors">Command Center</button>
               <button onClick={() => setSupportOpen(true)} className="hover:text-white transition-colors">Support Desk</button>
               <span className="text-slate-600">UKRAINE_NODE_ACTIVE</span>

@@ -14,7 +14,6 @@ export enum ProcessingMode {
   RECONCILIATION = 'reconciliation'
 }
 
-// Added UsageStats interface to resolve import error in Dashboard
 export interface UsageStats {
   used: number;
   limit: number;
@@ -42,12 +41,21 @@ export enum AppView {
   MARKETING_STUDIO = 'marketing-studio',
   PRICING = 'pricing',
   PROFILE = 'profile',
-  ADMIN = 'admin'
+  ADMIN_PANEL = 'admin-panel'
+}
+
+export interface SystemHealth {
+  cpuUsage: number;
+  ramUsage: number;
+  apiLatency: number;
+  activeUsers: number;
+  totalRevenue: number;
+  blacklistedIPs: string[];
 }
 
 export interface Subscription {
   tier: 'Free' | 'Pro' | 'Enterprise';
-  status: 'active' | 'past_due' | 'canceled';
+  status: 'active' | 'past_due' | 'canceled' | 'banned';
   billingCycle: 'monthly' | 'yearly';
   nextPaymentDate: string;
   autoRenew: boolean;
