@@ -35,5 +35,12 @@ export enum AppView {
   LANDING = 'landing',
   DASHBOARD = 'dashboard',
   API_DOCS = 'api-docs',
-  MARKETING_STUDIO = 'marketing-studio'
+  MARKETING_STUDIO = 'marketing-studio',
+  PRICING = 'pricing'
+}
+
+export interface UsageStats {
+  used: number;
+  limit: number;
+  tier: 'Free' | 'Pro' | 'Enterprise';
 }

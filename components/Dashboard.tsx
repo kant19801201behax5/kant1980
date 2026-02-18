@@ -1,7 +1,7 @@
 
-import React, { useState, useRef } from 'react';
-import { extractDataFromImage } from '../services/geminiService';
-import { ExtractionResult, ProcessingMode } from '../types';
+import React, { useState, useRef, useEffect } from 'react';
+import { extractDataFromImage, askOracleAboutData } from '../services/geminiService';
+import { ExtractionResult, ProcessingMode, UsageStats } from '../types';
 
 export const Dashboard: React.FC = () => {
   const [loading, setLoading] = useState(false);
@@ -10,6 +10,14 @@ export const Dashboard: React.FC = () => {
   const [extractResult, setExtractResult] = useState<ExtractionResult | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [mode, setMode] = useState<ProcessingMode>(ProcessingMode.INVOICE);
+  
+  // Commercial Logic
+  const [usage, setUsage] = useState<UsageStats>({ used: 7, limit: 10, tier: 'Free' });
+
+  // AI Agent Logic
+  const [oracleQuery, setOracleQuery] = useState('');
+  const [oracleResponse, setOracleResponse] = useState<string | null>(null);
+  const [oracleLoading, setOracleLoading] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -17,6 +25,11 @@ export const Dashboard: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     
+    if (usage.used >= usage.limit) {
+      setError("QUOTA EXCEEDED: Please upgrade to Professional tier to continue processing.");
+      return;
+    }
+
     setLoading(true);
     setStatus(`PHOENIX ${mode.toUpperCase()} ENGINE ACTIVE...`);
     setError(null);
@@ -31,6 +44,7 @@ export const Dashboard: React.FC = () => {
         setStatus('DECRYPTING INDUSTRIAL ARTIFACTS...');
         const data = await extractDataFromImage(base64, file.type, mode);
         setExtractResult(data);
+        setUsage(prev => ({ ...prev, used: prev.used + 1 }));
       } catch (err: any) {
         setError(err.message);
       } finally {
@@ -39,6 +53,21 @@ export const Dashboard: React.FC = () => {
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleAskOracle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!oracleQuery.trim() || !extractResult) return;
+
+    setOracleLoading(true);
+    try {
+      const response = await askOracleAboutData(oracleQuery, extractResult);
+      setOracleResponse(response);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setOracleLoading(false);
+    }
   };
 
   const getModeColor = (m: ProcessingMode) => {
@@ -79,14 +108,21 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
         
-        <div className="flex items-center gap-6 border-l border-white/5 pl-6 hidden lg:flex">
+        {/* Usage Quota Widget */}
+        <div className="flex items-center gap-6 border-l border-white/5 pl-6">
            <div className="text-right">
-              <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Automation Ready</p>
-              <div className="flex gap-2 mt-1">
-                 <div title="Email Parser" className="w-6 h-6 rounded-lg bg-white/5 flex items-center justify-center grayscale hover:grayscale-0 cursor-help transition-all opacity-50"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div>
-                 <div title="SAP Connector" className="w-6 h-6 rounded-lg bg-white/5 flex items-center justify-center grayscale hover:grayscale-0 cursor-help transition-all opacity-50"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg></div>
+              <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Balance: {usage.tier} Tier</p>
+              <div className="flex items-center gap-3 mt-1">
+                 <div className="w-32 h-2 bg-white/5 rounded-full overflow-hidden">
+                    <div 
+                      className="h-full bg-orange-500 transition-all duration-1000" 
+                      style={{ width: `${(usage.used / usage.limit) * 100}%` }}
+                    ></div>
+                 </div>
+                 <span className="text-[10px] font-black text-white">{usage.used}/{usage.limit}</span>
               </div>
            </div>
+           <button className="bg-white/5 hover:bg-orange-600 px-4 py-2 rounded-lg text-[9px] font-black uppercase text-white transition-all border border-white/10">Upgrade</button>
         </div>
       </div>
 
@@ -121,6 +157,19 @@ export const Dashboard: React.FC = () => {
               </div>
             </div>
 
+            {error && (
+              <div className="mt-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+                <p className="text-[10px] font-black text-red-500 uppercase tracking-widest mb-1">System Halt</p>
+                <p className="text-[11px] text-red-400 leading-relaxed font-medium">{error}</p>
+                <button 
+                  onClick={() => setError(null)}
+                  className="mt-3 text-[9px] font-black text-red-500 hover:underline uppercase"
+                >
+                  Dismiss Warning
+                </button>
+              </div>
+            )}
+
             {loading && (
               <div className="mt-10 p-8 bg-white/5 border border-white/10 rounded-3xl flex flex-col items-center gap-6">
                 <div className={`w-12 h-12 border-4 border-t-transparent rounded-full animate-spin ${
@@ -144,6 +193,51 @@ export const Dashboard: React.FC = () => {
               </div>
             )}
           </div>
+          
+          {/* AI Oracle Agent Sidebar (Sticky when data available) */}
+          {extractResult && (
+            <div className="glass border border-orange-500/20 rounded-[2.5rem] p-8 shadow-2xl animate-in slide-in-from-left-4 duration-500">
+               <h3 className="text-xl font-black mb-6 flex items-center gap-3 uppercase text-orange-500">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+                  Phoenix Oracle
+               </h3>
+               <p className="text-[10px] text-slate-400 uppercase font-black tracking-widest mb-4">Autonomous Data Auditor</p>
+               
+               <div className="bg-slate-950/50 rounded-2xl p-4 mb-6 min-h-[120px] max-h-[300px] overflow-y-auto border border-white/5">
+                  {oracleResponse ? (
+                    <p className="text-xs text-slate-300 leading-relaxed font-medium">{oracleResponse}</p>
+                  ) : oracleLoading ? (
+                    <div className="flex flex-col items-center justify-center gap-4 py-8">
+                      <div className="flex gap-1">
+                        <div className="w-1 h-1 bg-orange-500 rounded-full animate-bounce"></div>
+                        <div className="w-1 h-1 bg-orange-500 rounded-full animate-bounce delay-75"></div>
+                        <div className="w-1 h-1 bg-orange-500 rounded-full animate-bounce delay-150"></div>
+                      </div>
+                      <p className="text-[10px] font-black uppercase text-slate-600 tracking-widest">Interrogating Schema...</p>
+                    </div>
+                  ) : (
+                    <p className="text-[10px] text-slate-600 font-bold text-center uppercase py-8 opacity-40">Ask me anything about this document's logic.</p>
+                  )}
+               </div>
+
+               <form onSubmit={handleAskOracle} className="relative">
+                  <input 
+                    type="text" 
+                    value={oracleQuery}
+                    onChange={(e) => setOracleQuery(e.target.value)}
+                    placeholder="Verify line item 4..."
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-orange-500 transition-all pr-12"
+                  />
+                  <button 
+                    type="submit"
+                    disabled={oracleLoading || !oracleQuery.trim()}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-orange-600 rounded-lg flex items-center justify-center text-white hover:bg-orange-500 transition-colors disabled:opacity-50"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                  </button>
+               </form>
+            </div>
+          )}
         </div>
 
         {/* Output Panel */}
@@ -162,7 +256,7 @@ export const Dashboard: React.FC = () => {
                 {/* Header Section */}
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-8">
                   <div>
-                    <div className="flex wrap items-center gap-3 mb-4">
+                    <div className="flex flex-wrap items-center gap-3 mb-4">
                       <span className={`text-[10px] font-black uppercase tracking-widest text-${getModeColor(mode)}-500 bg-${getModeColor(mode)}-500/10 px-4 py-1.5 rounded-full border border-${getModeColor(mode)}-500/20`}>
                         {extractResult.doc_type}
                       </span>
@@ -200,7 +294,7 @@ export const Dashboard: React.FC = () => {
                        </div>
                     </div>
                     {extractResult.analysis.missing_elements.length > 0 && (
-                      <div className="flex wrap gap-2 justify-center">
+                      <div className="flex flex-wrap gap-2 justify-center">
                         {extractResult.analysis.missing_elements.map((el, i) => (
                           <span key={i} className="text-[9px] font-black bg-white/5 px-4 py-1.5 rounded-lg border border-white/5 uppercase">MISSING: {el}</span>
                         ))}
@@ -283,7 +377,7 @@ export const Dashboard: React.FC = () => {
                 </div>
 
                 {/* Global Actions */}
-                <div className="flex wrap gap-5">
+                <div className="flex flex-wrap gap-5">
                   <button className="flex-1 min-w-[200px] bg-white text-slate-950 py-6 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all shadow-2xl hover:scale-[1.02] active:scale-95">
                     Sync to Enterprise ERP
                   </button>

@@ -34,6 +34,12 @@ export const Navigation: React.FC<NavigationProps> = ({ currentView, setView }) 
           Dashboard
         </button>
         <button 
+          onClick={() => setView(AppView.PRICING)}
+          className={`hover:text-orange-500 transition-colors ${currentView === AppView.PRICING ? 'text-orange-500' : ''}`}
+        >
+          Pricing
+        </button>
+        <button 
           onClick={() => setView(AppView.MARKETING_STUDIO)}
           className={`hover:text-orange-500 transition-colors ${currentView === AppView.MARKETING_STUDIO ? 'text-orange-500' : ''}`}
         >
@@ -41,12 +47,19 @@ export const Navigation: React.FC<NavigationProps> = ({ currentView, setView }) 
         </button>
       </div>
 
-      <button 
-        onClick={() => setView(AppView.DASHBOARD)}
-        className="bg-orange-600 hover:bg-orange-500 px-5 py-2 rounded-full text-xs font-black text-white transition-all hover:scale-105 active:scale-95 shadow-xl shadow-orange-600/20"
-      >
-        Launch Phoenix
-      </button>
+      <div className="flex items-center gap-4">
+        <div className="hidden lg:flex flex-col items-end mr-4">
+           <span className="text-[8px] font-black text-green-500 uppercase tracking-widest">System Status</span>
+           <span className="text-[10px] font-bold text-white">NORTH_AMERICA_NODE_01</span>
+        </div>
+        <button 
+          onClick={() => setView(AppView.DASHBOARD)}
+          className="bg-orange-600 hover:bg-orange-500 px-6 py-2.5 rounded-full text-xs font-black text-white transition-all hover:scale-105 active:scale-95 shadow-xl shadow-orange-600/20 flex items-center gap-2"
+        >
+          <div className="w-1.5 h-1.5 bg-white rounded-full animate-pulse"></div>
+          Console
+        </button>
+      </div>
     </nav>
   );
 };

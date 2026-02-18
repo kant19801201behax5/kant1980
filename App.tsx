@@ -5,6 +5,7 @@ import { Landing } from './components/Landing';
 import { Dashboard } from './components/Dashboard';
 import { ApiDocs } from './components/ApiDocs';
 import { MarketingStudio } from './components/MarketingStudio';
+import { Pricing } from './components/Pricing';
 import { AppView } from './types';
 
 const App: React.FC = () => {
@@ -19,6 +20,7 @@ const App: React.FC = () => {
         {currentView === AppView.DASHBOARD && <Dashboard />}
         {currentView === AppView.API_DOCS && <ApiDocs />}
         {currentView === AppView.MARKETING_STUDIO && <MarketingStudio />}
+        {currentView === AppView.PRICING && <Pricing setView={setView} />}
       </main>
 
       {/* Persistence Floating Help / CTA for mobile */}

@@ -80,3 +80,26 @@ export const extractDataFromImage = async (
     } 
   };
 };
+
+export const askOracleAboutData = async (query: string, data: ExtractionResult): Promise<string> => {
+  const ai = getAI();
+  const response = await ai.models.generateContent({
+    model: 'gemini-3-flash-preview',
+    contents: `
+      You are the "Phoenix Oracle", an AI System Agent. 
+      Analyze the following extracted industrial data and answer the user's question accurately.
+      
+      Data Context:
+      - Client: ${data.client}
+      - Type: ${data.doc_type}
+      - Total Sum: $${data.total_sum}
+      - Items: ${JSON.stringify(data.items)}
+      - Initial Verification: ${data.verification_notes}
+      
+      User Question: "${query}"
+      
+      Respond concisely and professionally, like a high-end business consultant.
+    `,
+  });
+  return response.text.trim();
+};
