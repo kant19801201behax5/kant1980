@@ -42,6 +42,60 @@ export const Landing: React.FC<LandingProps> = ({ setView }) => {
         <div className="absolute top-[20%] left-[-10%] w-[600px] h-[600px] bg-orange-600/10 rounded-full blur-[120px] -z-10"></div>
       </section>
 
+      {/* Product Manifesto Section (User Request Integration) */}
+      <section className="py-24 px-6 max-w-6xl mx-auto">
+        <div className="glass border border-white/10 rounded-[3.5rem] p-12 md:p-20 relative overflow-hidden group">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-orange-500/5 rounded-full blur-[100px] transition-all group-hover:bg-orange-500/10"></div>
+          
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <div>
+              <div className="flex items-center gap-3 mb-6 text-orange-500 font-black text-xs uppercase tracking-[0.3em]">
+                <div className="w-8 h-[2px] bg-orange-500"></div>
+                Mission Manifesto
+              </div>
+              <h2 className="text-4xl md:text-5xl font-black text-white leading-tight mb-8 italic tracking-tighter uppercase">
+                Phoenix — это <br/>
+                <span className="text-orange-500">AI-Интегратор данных.</span>
+              </h2>
+              <p className="text-lg text-slate-400 font-medium leading-relaxed mb-10">
+                Суть: Системный мост между бумажным хаосом прошлого и цифровым интеллектом будущего. Мы не просто читаем документы — мы встраиваем их в вашу операционную ДНК.
+              </p>
+              <div className="grid grid-cols-2 gap-8">
+                <div>
+                   <p className="text-2xl font-black text-white mb-1 tracking-tighter">0.02s</p>
+                   <p className="text-[10px] text-slate-500 font-black uppercase tracking-widest">Latency Per Layer</p>
+                </div>
+                <div>
+                   <p className="text-2xl font-black text-white mb-1 tracking-tighter">99.8%</p>
+                   <p className="text-[10px] text-slate-500 font-black uppercase tracking-widest">Extraction Fidelity</p>
+                </div>
+              </div>
+            </div>
+            
+            <div className="relative">
+              <div className="bg-slate-950 border border-white/5 rounded-[2rem] p-8 font-mono text-[11px] leading-loose text-slate-500 shadow-2xl relative z-10">
+                <div className="flex justify-between border-b border-white/5 pb-4 mb-4">
+                  <span className="text-orange-500 font-black tracking-widest uppercase">System_Info.sys</span>
+                  <span className="text-slate-800 tracking-tighter">0x882_LOADED</span>
+                </div>
+                <p><span className="text-blue-400"># definition</span> phoenix_core:</p>
+                <p className="pl-4">"Phoenix is an <span className="text-white">Industrial Data Integrator</span>."</p>
+                <p className="pl-4">"Essence: <span className="text-white">Systemic Bridge</span> between manual legacy and neural automation."</p>
+                <p className="pl-4 mt-2">capabilities: [</p>
+                <p className="pl-8">"Neural_OCR_Reconstruction",</p>
+                <p className="pl-8">"ERP_Node_Sync",</p>
+                <p className="pl-8">"BOM_Delta_Analysis"</p>
+                <p className="pl-4">]</p>
+                <div className="absolute -bottom-4 -right-4 bg-orange-600 text-white px-4 py-2 rounded-lg font-black italic text-xs rotate-3 shadow-2xl">
+                  UA_NODE_ACTIVE
+                </div>
+              </div>
+              <div className="absolute -top-10 -left-10 w-40 h-40 bg-blue-600/10 rounded-full blur-3xl"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Revised Industrial Evolution (Roadmap) */}
       <section className="py-32 px-6 bg-slate-900/20 border-y border-white/5 relative">
         <div className="max-w-6xl mx-auto">
