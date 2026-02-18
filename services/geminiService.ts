@@ -4,7 +4,7 @@ import { ExtractionResult, ProcessingMode } from "../types";
 
 const getAI = () => {
   const apiKey = process.env.API_KEY;
-  if (!apiKey) throw new Error("API_KEY not found");
+  if (!apiKey) throw new Error("API_KEY_NOT_CONFIGURED");
   return new GoogleGenAI({ apiKey });
 };
 
@@ -18,88 +18,92 @@ export const extractDataFromImage = async (
   
   let systemInstruction = "";
   if (mode === ProcessingMode.BLUEPRINT) {
-    systemInstruction = "You are an Industrial Engineer and Quality Controller. Analyze this technical drawing or engineering blueprint. Extract the complete Bill of Materials (BOM). Identify part numbers, material specs, and quantities. Return results in a structured JSON format.";
+    systemInstruction = "INDUSTRIAL_ENGINEER_MODE: Analyze technical blueprint/BOM. Extract part numbers, materials, and quantities. Critical accuracy required.";
   } else if (mode === ProcessingMode.RECONCILIATION) {
-    systemInstruction = "You are a Logistics Auditor. Analyze the provided documents (e.g., invoice vs packing list). Compare article numbers, descriptions, and quantities. Highlight any discrepancies or missing items. Return a structured reconciliation report in JSON.";
+    systemInstruction = "AUDITOR_MODE: Compare documents. Identify discrepancies in SKU, Qty, and Unit Price. Generate delta report.";
   } else {
-    systemInstruction = "You are a specialized Data Integrator. Extract industrial invoice or RFQ data into structured JSON. Precisely capture SKUs (article numbers), quantities, units, and prices. Verify all totals mathematically.";
+    systemInstruction = "INTEGRATOR_MODE: Extract industrial invoice data. Capture SKUs, descriptions, quantities, units, and prices. Ensure math is verified.";
   }
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-3-flash-preview',
-    contents: {
-      parts: [
-        { inlineData: { mimeType, data: base64Data } },
-        { text: `${systemInstruction} Provide 'confidence' score (0 to 1) for each extracted item based on text clarity. Include a risk analysis for price variances or document integrity.` }
-      ]
-    },
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          doc_type: { type: Type.STRING },
-          client: { type: Type.STRING },
-          items: {
-            type: Type.ARRAY,
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-3-flash-preview',
+      contents: {
+        parts: [
+          { inlineData: { mimeType, data: base64Data } },
+          { text: `${systemInstruction} Output valid JSON according to schema. Ensure 'confidence' (0-1) is provided for every item. If data is missing, use reasonable defaults or null.` }
+        ]
+      },
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            doc_type: { type: Type.STRING },
+            client: { type: Type.STRING },
             items: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  name: { type: Type.STRING },
+                  article: { type: Type.STRING },
+                  qty: { type: Type.NUMBER },
+                  unit: { type: Type.STRING },
+                  price: { type: Type.NUMBER },
+                  confidence: { type: Type.NUMBER }
+                },
+                required: ["name", "article", "qty", "unit", "price"]
+              }
+            },
+            total_sum: { type: Type.NUMBER },
+            verification_notes: { type: Type.STRING },
+            analysis: {
               type: Type.OBJECT,
               properties: {
-                name: { type: Type.STRING },
-                article: { type: Type.STRING },
-                qty: { type: Type.NUMBER },
-                unit: { type: Type.STRING },
-                price: { type: Type.NUMBER },
-                confidence: { type: Type.NUMBER }
-              },
-              required: ["name", "article", "qty", "unit", "price"]
+                risk_level: { type: Type.STRING },
+                price_variance: { type: Type.STRING },
+                missing_elements: { type: Type.ARRAY, items: { type: Type.STRING } }
+              }
             }
           },
-          total_sum: { type: Type.NUMBER },
-          verification_notes: { type: Type.STRING },
-          analysis: {
-            type: Type.OBJECT,
-            properties: {
-              risk_level: { type: Type.STRING, description: "low, medium, or high" },
-              price_variance: { type: Type.STRING },
-              missing_elements: { type: Type.ARRAY, items: { type: Type.STRING } }
-            }
-          }
-        },
-        required: ["doc_type", "client", "items", "total_sum", "verification_notes"]
+          required: ["doc_type", "client", "items", "total_sum", "verification_notes"]
+        }
       }
-    }
-  });
+    });
 
-  const parsed = JSON.parse(response.text.trim());
-  return { 
-    ...parsed, 
-    metadata: { 
-      processingTimeMs: Date.now() - startTime,
-      mode
-    } 
-  };
+    const text = response.text;
+    if (!text) throw new Error("EMPTY_RESPONSE_FROM_ENGINE");
+    
+    const parsed = JSON.parse(text.trim());
+    return { 
+      ...parsed, 
+      metadata: { 
+        processingTimeMs: Date.now() - startTime,
+        mode
+      } 
+    };
+  } catch (error) {
+    console.error("Extraction Error:", error);
+    throw new Error(error instanceof SyntaxError ? "NEURAL_PARSING_FAILED: Response format invalid." : "ENGINE_FAILURE: Network or API error.");
+  }
 };
 
 export const askOracleAboutData = async (query: string, data: ExtractionResult): Promise<string> => {
   const ai = getAI();
-  const response = await ai.models.generateContent({
-    model: 'gemini-3-flash-preview',
-    contents: `
-      You are the "Phoenix Oracle", an AI System Agent. 
-      Analyze the following extracted industrial data and answer the user's question accurately.
-      
-      Data Context:
-      - Client: ${data.client}
-      - Type: ${data.doc_type}
-      - Total Sum: $${data.total_sum}
-      - Items: ${JSON.stringify(data.items)}
-      - Initial Verification: ${data.verification_notes}
-      
-      User Question: "${query}"
-      
-      Respond concisely and professionally, like a high-end business consultant.
-    `,
-  });
-  return response.text.trim();
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-3-flash-preview',
+      contents: `
+        Identity: PHOENIX_ORACLE_AGENT. 
+        Context: Analyzing ${data.doc_type} for client ${data.client}. Total sum: ${data.total_sum}.
+        Detailed items: ${JSON.stringify(data.items)}
+        User Query: "${query}"
+        Rule: Be technical, concise, and professional. Use industrial terminology.
+      `,
+    });
+    return response.text.trim();
+  } catch (e) {
+    return "ORACLE_OFFLINE: Unable to process complex interrogation at this time.";
+  }
 };
