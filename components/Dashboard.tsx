@@ -162,7 +162,7 @@ export const Dashboard: React.FC = () => {
                 {/* Header Section */}
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-8">
                   <div>
-                    <div className="flex flex-wrap items-center gap-3 mb-4">
+                    <div className="flex wrap items-center gap-3 mb-4">
                       <span className={`text-[10px] font-black uppercase tracking-widest text-${getModeColor(mode)}-500 bg-${getModeColor(mode)}-500/10 px-4 py-1.5 rounded-full border border-${getModeColor(mode)}-500/20`}>
                         {extractResult.doc_type}
                       </span>
@@ -200,7 +200,7 @@ export const Dashboard: React.FC = () => {
                        </div>
                     </div>
                     {extractResult.analysis.missing_elements.length > 0 && (
-                      <div className="flex flex-wrap gap-2 justify-center">
+                      <div className="flex wrap gap-2 justify-center">
                         {extractResult.analysis.missing_elements.map((el, i) => (
                           <span key={i} className="text-[9px] font-black bg-white/5 px-4 py-1.5 rounded-lg border border-white/5 uppercase">MISSING: {el}</span>
                         ))}
@@ -283,7 +283,7 @@ export const Dashboard: React.FC = () => {
                 </div>
 
                 {/* Global Actions */}
-                <div className="flex flex-wrap gap-5">
+                <div className="flex wrap gap-5">
                   <button className="flex-1 min-w-[200px] bg-white text-slate-950 py-6 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all shadow-2xl hover:scale-[1.02] active:scale-95">
                     Sync to Enterprise ERP
                   </button>
