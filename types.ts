@@ -44,3 +44,5 @@ export interface UsageStats {
   limit: number;
   tier: 'Free' | 'Pro' | 'Enterprise';
 }
+
+export type SupportCategory = 'bug' | 'billing' | 'feature' | 'security';
