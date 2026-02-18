@@ -1,45 +1,36 @@
 
 import { GoogleGenAI, Type } from "@google/genai";
-import { ExtractionResult } from "../types";
+import { ExtractionResult, ProcessingMode } from "../types";
 
-export const extractDataFromImage = async (base64Data: string, mimeType: string): Promise<ExtractionResult> => {
+const getAI = () => {
   const apiKey = process.env.API_KEY;
-  
-  if (!apiKey) {
-    throw new Error("API_KEY is not configured in environment variables. Please check your Vercel settings.");
-  }
+  if (!apiKey) throw new Error("API_KEY not found");
+  return new GoogleGenAI({ apiKey });
+};
 
-  const ai = new GoogleGenAI({ apiKey });
+export const extractDataFromImage = async (
+  base64Data: string, 
+  mimeType: string, 
+  mode: ProcessingMode = ProcessingMode.INVOICE
+): Promise<ExtractionResult> => {
+  const ai = getAI();
   const startTime = Date.now();
   
+  let systemInstruction = "";
+  if (mode === ProcessingMode.BLUEPRINT) {
+    systemInstruction = "You are an Industrial Engineer and Quality Controller. Analyze this technical drawing or engineering blueprint. Extract the complete Bill of Materials (BOM). Identify part numbers, material specs, and quantities. Return results in a structured JSON format.";
+  } else if (mode === ProcessingMode.RECONCILIATION) {
+    systemInstruction = "You are a Logistics Auditor. Analyze the provided documents (e.g., invoice vs packing list). Compare article numbers, descriptions, and quantities. Highlight any discrepancies or missing items. Return a structured reconciliation report in JSON.";
+  } else {
+    systemInstruction = "You are a specialized Data Integrator. Extract industrial invoice or RFQ data into structured JSON. Precisely capture SKUs (article numbers), quantities, units, and prices. Verify all totals mathematically.";
+  }
+
   const response = await ai.models.generateContent({
     model: 'gemini-3-flash-preview',
     contents: {
       parts: [
-        {
-          inlineData: {
-            mimeType: mimeType,
-            data: base64Data,
-          },
-        },
-        {
-          text: `ROLE: Industrial Data Intelligence Engine (Project Phoenix).
-TASK: High-precision extraction of line items from Industrial Documents (Invoices, RFQs, Tender Specs).
-
-CRITICAL EXTRACTION RULES:
-1. COMPLEX SKUs: Maintain exact formatting for articles (e.g., '00-A/B.55'). Do not truncate zeros or modify special characters.
-2. HANDWRITTEN OVERRIDES: If a price, quantity, or article is crossed out and rewritten by hand, prioritize the handwritten value.
-3. MULTI-PAGE RECONCILIATION: Scan all visible pages. If a table spans multiple pages, merge items into a single continuous list.
-4. NOISE FILTERING: Ignore stamps, signatures, and visual artifacts. Do not create 'ghost' items.
-5. TECHNICAL DESCRIPTIONS: Extract full technical specifications for each item to ensure ERP compatibility.
-
-INTERNAL VERIFICATION LOOP:
-- For every item: Subtotal = Quantity * Unit Price.
-- Reconciliation: Sum(Subtotals) must equal the Grand Total printed on the document.
-- If a discrepancy is found, flag it in 'verification_notes'.
-
-OUTPUT: Strictly valid JSON matching the provided schema.`
-        }
+        { inlineData: { mimeType, data: base64Data } },
+        { text: `${systemInstruction} Provide 'confidence' score (0 to 1) for each extracted item based on text clarity. Include a risk analysis for price variances or document integrity.` }
       ]
     },
     config: {
@@ -58,30 +49,34 @@ OUTPUT: Strictly valid JSON matching the provided schema.`
                 article: { type: Type.STRING },
                 qty: { type: Type.NUMBER },
                 unit: { type: Type.STRING },
-                price: { type: Type.NUMBER }
+                price: { type: Type.NUMBER },
+                confidence: { type: Type.NUMBER }
               },
               required: ["name", "article", "qty", "unit", "price"]
             }
           },
           total_sum: { type: Type.NUMBER },
-          verification_notes: { type: Type.STRING }
+          verification_notes: { type: Type.STRING },
+          analysis: {
+            type: Type.OBJECT,
+            properties: {
+              risk_level: { type: Type.STRING, description: "low, medium, or high" },
+              price_variance: { type: Type.STRING },
+              missing_elements: { type: Type.ARRAY, items: { type: Type.STRING } }
+            }
+          }
         },
         required: ["doc_type", "client", "items", "total_sum", "verification_notes"]
       }
     }
   });
 
-  const rawText = response.text.trim();
-  try {
-    const parsed = JSON.parse(rawText);
-    return {
-      ...parsed,
-      metadata: {
-        processingTimeMs: Date.now() - startTime
-      }
-    };
-  } catch (e) {
-    console.error("Industrial Engine Parse Error:", rawText);
-    throw new Error("Critical Analysis Error: The document structure is too noisy or contains unresolvable discrepancies. Please provide a clearer scan.");
-  }
+  const parsed = JSON.parse(response.text.trim());
+  return { 
+    ...parsed, 
+    metadata: { 
+      processingTimeMs: Date.now() - startTime,
+      mode
+    } 
+  };
 };

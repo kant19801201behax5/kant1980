@@ -14,18 +14,18 @@ export const Navigation: React.FC<NavigationProps> = ({ currentView, setView }) 
         className="flex items-center gap-2 cursor-pointer group" 
         onClick={() => setView(AppView.LANDING)}
       >
-        <div className="w-8 h-8 bg-orange-600 rounded flex items-center justify-center font-bold text-white group-hover:scale-110 transition-transform">
+        <div className="w-8 h-8 bg-orange-600 rounded flex items-center justify-center font-bold text-white group-hover:scale-110 transition-transform shadow-lg shadow-orange-600/20">
           P
         </div>
-        <span className="text-xl font-bold tracking-tight text-white">PHOENIX <span className="text-orange-500">AI</span></span>
+        <span className="text-xl font-bold tracking-tight text-white uppercase italic">PHOENIX <span className="text-orange-500">SYSTEM</span></span>
       </div>
       
-      <div className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
+      <div className="hidden md:flex items-center gap-8 text-[10px] font-black uppercase tracking-widest text-slate-500">
         <button 
           onClick={() => setView(AppView.LANDING)}
           className={`hover:text-orange-500 transition-colors ${currentView === AppView.LANDING ? 'text-orange-500' : ''}`}
         >
-          Product
+          Intelligence
         </button>
         <button 
           onClick={() => setView(AppView.DASHBOARD)}
@@ -34,18 +34,18 @@ export const Navigation: React.FC<NavigationProps> = ({ currentView, setView }) 
           Dashboard
         </button>
         <button 
-          onClick={() => setView(AppView.API_DOCS)}
-          className={`hover:text-orange-500 transition-colors ${currentView === AppView.API_DOCS ? 'text-orange-500' : ''}`}
+          onClick={() => setView(AppView.MARKETING_STUDIO)}
+          className={`hover:text-orange-500 transition-colors ${currentView === AppView.MARKETING_STUDIO ? 'text-orange-500' : ''}`}
         >
-          API
+          Studio
         </button>
       </div>
 
       <button 
         onClick={() => setView(AppView.DASHBOARD)}
-        className="bg-orange-600 hover:bg-orange-500 px-5 py-2 rounded-full text-sm font-semibold text-white transition-all hover:scale-105 active:scale-95"
+        className="bg-orange-600 hover:bg-orange-500 px-5 py-2 rounded-full text-xs font-black text-white transition-all hover:scale-105 active:scale-95 shadow-xl shadow-orange-600/20"
       >
-        Try Free
+        Launch Phoenix
       </button>
     </nav>
   );
