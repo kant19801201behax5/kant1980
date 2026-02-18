@@ -14,17 +14,21 @@ export enum ProcessingMode {
   RECONCILIATION = 'reconciliation'
 }
 
+// Added UsageStats interface to resolve import error in Dashboard
+export interface UsageStats {
+  used: number;
+  limit: number;
+  tier: 'Free' | 'Pro' | 'Enterprise';
+}
+
 export interface ExtractionResult {
+  id: string;
   doc_type: string;
   client: string;
   items: PartItem[];
   total_sum: number;
+  date: string;
   verification_notes: string;
-  analysis?: {
-    risk_level: 'low' | 'medium' | 'high';
-    price_variance: string;
-    missing_elements: string[];
-  };
   metadata: {
     processingTimeMs: number;
     mode: ProcessingMode;
@@ -36,13 +40,29 @@ export enum AppView {
   DASHBOARD = 'dashboard',
   API_DOCS = 'api-docs',
   MARKETING_STUDIO = 'marketing-studio',
-  PRICING = 'pricing'
+  PRICING = 'pricing',
+  PROFILE = 'profile',
+  ADMIN = 'admin'
 }
 
-export interface UsageStats {
-  used: number;
-  limit: number;
+export interface Subscription {
   tier: 'Free' | 'Pro' | 'Enterprise';
+  status: 'active' | 'past_due' | 'canceled';
+  billingCycle: 'monthly' | 'yearly';
+  nextPaymentDate: string;
+  autoRenew: boolean;
 }
 
-export type SupportCategory = 'bug' | 'billing' | 'feature' | 'security';
+export interface UserProfile {
+  id: string;
+  email: string;
+  company: string;
+  subscription: Subscription;
+  history: ExtractionResult[];
+  usage: {
+    used: number;
+    limit: number;
+  };
+}
+
+export type ExportFormat = 'PDF' | 'EXCEL' | 'CSV' | '1C_XML' | 'JSON';

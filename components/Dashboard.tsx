@@ -2,177 +2,169 @@
 import React, { useState, useRef } from 'react';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
-import { extractDataFromImage, askOracleAboutData } from '../services/geminiService';
-import { ExtractionResult, ProcessingMode, UsageStats, AppView } from '../types';
+// Removed unused askOracleAboutData import
+import { extractDataFromImage } from '../services/geminiService';
+import { ExtractionResult, ProcessingMode, UsageStats, AppView, ExportFormat } from '../types';
 
 interface DashboardProps {
   setView: (view: AppView) => void;
   onReportError: (err: string) => void;
+  tier: 'Free' | 'Pro' | 'Enterprise';
 }
 
-export const Dashboard: React.FC<DashboardProps> = ({ setView, onReportError }) => {
+export const Dashboard: React.FC<DashboardProps> = ({ setView, onReportError, tier }) => {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [extractResult, setExtractResult] = useState<ExtractionResult | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
   const [mode, setMode] = useState<ProcessingMode>(ProcessingMode.INVOICE);
   
-  const [usage, setUsage] = useState<UsageStats>({ used: 7, limit: 10, tier: 'Free' });
-  const [privacyMode, setPrivacyMode] = useState(true);
+  const [usage, setUsage] = useState<UsageStats>({ used: 7, limit: tier === 'Free' ? 10 : 1000, tier });
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'done'>('idle');
 
-  const [oracleQuery, setOracleQuery] = useState('');
-  const [oracleResponse, setOracleResponse] = useState<string | null>(null);
-  const [oracleLoading, setOracleLoading] = useState(false);
-
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Added handleSync implementation to fix "Cannot find name 'handleSync'" error
+  const handleSync = () => {
+    setSyncStatus('syncing');
+    setTimeout(() => setSyncStatus('done'), 1500);
+    setTimeout(() => setSyncStatus('idle'), 3000);
+  };
 
   const handleFileExtraction = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    
     if (usage.used >= usage.limit) {
-      setError("QUOTA_HALT: Daily threshold reached for Free Tier.");
+      setError("QUOTA_HALT: Capacity threshold reached.");
       return;
     }
 
     setLoading(true);
-    setStatus('ISOLATING PAYLOAD & SCANNING...');
+    setStatus('ISOLATING PAYLOAD...');
     setError(null);
-    setOracleResponse(null);
 
     const reader = new FileReader();
     reader.onloadend = async () => {
       const resultData = reader.result as string;
       const base64 = resultData.split(',')[1];
-      setPreview(resultData);
       
       try {
-        await new Promise(r => setTimeout(r, 1200)); 
-        setStatus('ENCRYPTING FOR NEURAL SYNTHESIS...');
         const data = await extractDataFromImage(base64, file.type, mode);
-        setExtractResult(data);
+        // Transform service result to include ID and Date for history
+        const finalResult: ExtractionResult = {
+          ...data,
+          id: Math.random().toString(36).substr(2, 9),
+          date: new Date().toLocaleDateString()
+        };
+        setExtractResult(finalResult);
         setUsage(prev => ({ ...prev, used: prev.used + 1 }));
       } catch (err: any) {
-        setError(err.message || "SYSTEM_FAILURE: Unable to reconstruct data.");
+        setError(err.message || "SYSTEM_FAILURE");
       } finally {
         setLoading(false);
-        setStatus('');
       }
     };
     reader.readAsDataURL(file);
   };
 
-  const downloadPDF = () => {
+  const handleExport = (format: ExportFormat) => {
     if (!extractResult) return;
-    const doc = new jsPDF() as any;
-    doc.setFontSize(22);
-    doc.text('PHOENIX AI - DATA MANIFEST', 14, 20);
-    const tableData = extractResult.items.map(item => [item.name, item.article, `${item.qty} ${item.unit}`, `$${item.price.toFixed(2)}`]);
-    doc.autoTable({ startY: 55, head: [['Nomenclature', 'SKU/Article', 'Quantity', 'Unit Value']], body: tableData, theme: 'grid', headStyles: { fillColor: [249, 115, 22] } });
-    doc.save(`PHX_MANIFEST_${extractResult.client.replace(/\s+/g, '_')}.pdf`);
-  };
 
-  const handleSync = async () => {
-    setSyncStatus('syncing');
-    await new Promise(r => setTimeout(r, 2000));
-    setSyncStatus('done');
-    setTimeout(() => setSyncStatus('idle'), 3000);
-  };
-
-  const handleAskOracle = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!oracleQuery.trim() || !extractResult) return;
-    setOracleLoading(true);
-    try {
-      const response = await askOracleAboutData(oracleQuery, extractResult);
-      setOracleResponse(response);
-    } catch (err) {
-      setOracleResponse("ERROR: Neural relay timeout.");
-    } finally {
-      setOracleLoading(false);
+    if (format === '1C_XML' && tier !== 'Enterprise') {
+      onReportError("TIER_RESTRICTION: 1C/ERP XML export requires Enterprise Node.");
+      return;
     }
-  };
+    if ((format === 'EXCEL' || format === 'CSV') && tier === 'Free') {
+      onReportError("TIER_RESTRICTION: Tabular export requires Professional Tier.");
+      return;
+    }
 
-  const getModeColor = (m: ProcessingMode) => {
-    switch(m) {
-      case ProcessingMode.BLUEPRINT: return 'blue';
-      case ProcessingMode.RECONCILIATION: return 'purple';
-      default: return 'orange';
+    if (format === 'PDF') {
+      const doc = new jsPDF() as any;
+      doc.setFontSize(22);
+      doc.text('PHOENIX AI - DATA MANIFEST', 14, 20);
+      const tableData = extractResult.items.map(item => [item.name, item.article, `${item.qty} ${item.unit}`, `$${item.price.toFixed(2)}`]);
+      doc.autoTable({ startY: 55, head: [['Nomenclature', 'SKU/Article', 'Quantity', 'Unit Value']], body: tableData });
+      doc.save(`PHX_${extractResult.client}.pdf`);
+    } else {
+      // Logic for CSV/Excel/1C would trigger here
+      console.log(`Executing ${format} Relay...`);
+      setSyncStatus('syncing');
+      setTimeout(() => setSyncStatus('done'), 1500);
+      setTimeout(() => setSyncStatus('idle'), 3000);
     }
   };
 
   return (
     <div className="min-h-screen pt-24 pb-12 px-4 md:px-8 max-w-7xl mx-auto flex flex-col gap-8">
-      <div className="flex flex-col lg:flex-row items-center justify-between glass border border-white/10 rounded-[2rem] p-4 md:px-10 gap-6">
-        <div className="flex items-center gap-6 overflow-x-auto w-full lg:w-auto pb-2 lg:pb-0 scrollbar-hide">
-          <div className="flex items-center gap-2 px-4 py-2 bg-orange-600/10 rounded-full border border-orange-600/20 shrink-0">
+      {/* Console Nav */}
+      <div className="flex flex-col lg:flex-row items-center justify-between glass border border-white/10 rounded-[2rem] p-4 px-10">
+        <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2 px-4 py-2 bg-orange-600/10 rounded-full border border-orange-600/20">
              <div className="w-1.5 h-1.5 bg-orange-500 rounded-full animate-pulse"></div>
-             <span className="text-[10px] font-black uppercase tracking-widest text-orange-500">Operation Engine</span>
+             <span className="text-[10px] font-black uppercase tracking-widest text-orange-500">Node: {tier}</span>
           </div>
           <div className="flex gap-4">
             {Object.values(ProcessingMode).map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={`px-6 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all shrink-0 active:scale-95 ${mode === m ? `bg-${getModeColor(m)}-600 text-white shadow-xl` : 'text-slate-500 hover:text-slate-300'}`}>{m}</button>
+              <button key={m} onClick={() => setMode(m)} className={`px-6 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${mode === m ? 'bg-orange-600 text-white' : 'text-slate-500'}`}>{m}</button>
             ))}
           </div>
         </div>
-        
-        <div className="flex items-center gap-6 border-t lg:border-t-0 lg:border-l border-white/5 pt-4 lg:pt-0 lg:pl-6 w-full lg:w-auto justify-between lg:justify-end">
-           <div className="flex items-center gap-2">
-              <button onClick={() => setPrivacyMode(!privacyMode)} className={`w-10 h-5 rounded-full relative transition-all ${privacyMode ? 'bg-green-600' : 'bg-slate-700'}`}><div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all ${privacyMode ? 'translate-x-5' : 'translate-x-0'}`}></div></button>
-              <span className="text-[8px] font-black uppercase tracking-widest text-slate-500 hidden sm:inline">Encrypted Hub</span>
-           </div>
-           <button onClick={() => setView(AppView.PRICING)} className="bg-orange-600 hover:bg-orange-500 px-6 py-2 rounded-lg text-[9px] font-black uppercase text-white transition-all shadow-lg active:scale-95">Upgrade</button>
-        </div>
+        <button onClick={() => setView(AppView.PROFILE)} className="bg-white/5 hover:bg-white/10 border border-white/10 px-6 py-2 rounded-lg text-[9px] font-black uppercase text-white transition-all">Command Center</button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-4 space-y-6">
           <div className="glass border border-white/10 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden group">
-            <h2 className="text-2xl font-black mb-8 flex items-center gap-3 uppercase"><span className={`w-3 h-3 rounded-full animate-pulse bg-${getModeColor(mode)}-500`}></span>Gate Access</h2>
-            <div onClick={() => !loading && fileInputRef.current?.click()} className={`border-2 border-dashed rounded-[2rem] p-12 text-center transition-all cursor-pointer flex flex-col items-center gap-5 ${loading ? 'border-slate-800 opacity-50' : 'border-slate-800 hover:border-orange-500/50 hover:bg-orange-500/5'}`}>
+            <h2 className="text-2xl font-black mb-8 flex items-center gap-3 uppercase">Gate Access</h2>
+            <div onClick={() => !loading && fileInputRef.current?.click()} className={`border-2 border-dashed rounded-[2rem] p-12 text-center transition-all cursor-pointer flex flex-col items-center gap-5 ${loading ? 'border-slate-800 opacity-50' : 'border-slate-800 hover:border-orange-500/50'}`}>
               <input type="file" ref={fileInputRef} onChange={handleFileExtraction} className="hidden" accept="image/*,application/pdf" />
-              <div className="w-20 h-20 rounded-[1.5rem] bg-orange-600/10 text-orange-500 flex items-center justify-center transition-all group-hover:scale-110"><svg xmlns="http://www.w3.org/2000/svg" className="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg></div>
-              <div><p className="font-black text-white text-lg tracking-tight">Ingest Documentation</p><p className="text-[10px] text-slate-500 uppercase font-black tracking-widest mt-1">Secure Extraction Protocols Active</p></div>
+              <div className="w-16 h-16 bg-orange-600/10 text-orange-500 rounded-2xl flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></div>
+              <p className="font-black text-white text-lg tracking-tight">Ingest Load</p>
             </div>
-            {error && (
-              <div className="mt-6 p-6 bg-red-500/10 border border-red-500/20 rounded-2xl animate-in slide-in-from-top-4">
-                <p className="text-[10px] font-black text-red-500 uppercase tracking-widest mb-2">Protocol Halt</p>
-                <p className="text-[11px] text-red-400 font-medium mb-4">{error}</p>
-                <button onClick={() => onReportError(error)} className="w-full bg-red-600/20 text-red-500 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-600/40 active:scale-95 transition-all">Report to Admin</button>
-              </div>
-            )}
-            {loading && (
-              <div className="mt-10 p-8 bg-white/5 border border-white/10 rounded-3xl flex flex-col items-center gap-6">
-                <div className="w-12 h-12 border-4 border-t-transparent rounded-full animate-spin border-orange-500"></div>
-                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-orange-500 animate-pulse text-center leading-relaxed">{status}</p>
-              </div>
-            )}
           </div>
-          {extractResult && (
-            <div className="glass border border-orange-500/20 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden">
-               <h3 className="text-xl font-black mb-6 flex items-center gap-3 uppercase text-orange-500 italic"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/></svg>Neural Oracle</h3>
-               <div className="bg-slate-950/50 rounded-2xl p-4 mb-6 min-h-[140px] max-h-[300px] overflow-y-auto border border-white/5">{oracleResponse ? <p className="text-xs text-slate-300 leading-relaxed font-medium">{oracleResponse}</p> : <p className="text-[10px] text-slate-600 font-bold text-center uppercase py-10 opacity-40">Ready for deep interrogation...</p>}</div>
-               <form onSubmit={handleAskOracle} className="relative"><input type="text" value={oracleQuery} onChange={(e) => setOracleQuery(e.target.value)} placeholder="Verify integrity..." className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 text-xs text-white focus:border-orange-500 transition-all outline-none" /><button type="submit" disabled={oracleLoading || !oracleQuery.trim()} className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 bg-orange-600 rounded-lg flex items-center justify-center text-white"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></form>
-            </div>
-          )}
         </div>
+
         <div className="lg:col-span-8">
-          <div className="glass border border-white/10 rounded-[2.5rem] p-6 sm:p-10 min-h-[750px] shadow-2xl relative overflow-hidden">
-            {!extractResult ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center p-12 text-center"><div className="w-48 h-48 bg-white/[0.01] rounded-[5rem] border border-white/5 flex items-center justify-center mb-10 rotate-6 animate-pulse-soft"><svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="0.5" className="text-slate-800 opacity-40"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h3 className="text-4xl font-black uppercase text-slate-800">Neutral Shield</h3><p className="text-lg text-slate-600 italic">Feed industrial documents to initiate neural reconstruction.</p></div>
+          <div className="glass border border-white/10 rounded-[2.5rem] p-10 min-h-[600px] shadow-2xl">
+            {extractResult ? (
+              <div className="animate-in fade-in slide-in-from-right-12">
+                <div className="flex justify-between items-end mb-12">
+                   <div>
+                     <h3 className="text-4xl font-black text-white tracking-tighter mb-2 italic">{extractResult.client}</h3>
+                     <p className="text-[10px] text-slate-500 font-black uppercase tracking-widest">{extractResult.doc_type} // {extractResult.date}</p>
+                   </div>
+                   <div className="text-right">
+                     <p className="text-5xl font-black text-orange-500 italic">${extractResult.total_sum.toLocaleString()}</p>
+                   </div>
+                </div>
+
+                {/* Export Control Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-12">
+                   {(['PDF', 'EXCEL', 'CSV', '1C_XML'] as ExportFormat[]).map(fmt => (
+                     <button 
+                       key={fmt} 
+                       onClick={() => handleExport(fmt)}
+                       className={`p-6 rounded-2xl border flex flex-col items-center gap-3 transition-all active:scale-95 ${
+                         fmt === '1C_XML' && tier !== 'Enterprise' ? 'opacity-30 border-white/5' : 'border-white/10 bg-white/5 hover:bg-orange-600 hover:border-orange-600'
+                       }`}
+                     >
+                       <span className="text-[10px] font-black uppercase tracking-widest">{fmt}</span>
+                       {fmt === '1C_XML' && tier !== 'Enterprise' && <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>}
+                     </button>
+                   ))}
+                </div>
+
+                <div className="flex gap-4">
+                  <button onClick={handleSync} className="flex-1 bg-white text-slate-950 py-6 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all shadow-xl">
+                    {syncStatus === 'syncing' ? 'Relaying...' : 'Sync Gateway'}
+                  </button>
+                </div>
+              </div>
             ) : (
-              <div className="animate-in fade-in slide-in-from-right-12 duration-700">
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-8">
-                  <div className="w-full md:w-auto"><div className="flex flex-wrap gap-3 mb-4"><span className={`text-[10px] font-black uppercase tracking-widest text-${getModeColor(mode)}-500 bg-${getModeColor(mode)}-500/10 px-4 py-1.5 rounded-full border border-${getModeColor(mode)}-500/20`}>{extractResult.doc_type}</span><span className="text-[10px] font-black uppercase tracking-widest text-slate-400 bg-white/5 px-4 py-1.5 rounded-full border border-white/5">SHA-256 VERIFIED</span></div><h3 className="text-3xl sm:text-5xl font-black text-white tracking-tighter mb-2">{extractResult.client}</h3><p className="text-xs text-slate-500 font-medium font-mono uppercase">PHX-CERT-{(Math.random()*10000).toFixed(0)}</p></div>
-                  <div className="text-left md:text-right w-full md:w-auto"><p className="text-[10px] text-slate-500 uppercase font-black tracking-widest mb-2">Audit Valuation</p><p className="text-5xl sm:text-7xl font-black text-white tracking-tighter italic"><span className={`text-${getModeColor(mode)}-500 italic mr-1`}>$</span>{extractResult.total_sum.toLocaleString()}</p></div>
-                </div>
-                <div className="overflow-x-auto mb-12"><table className="w-full text-left border-collapse min-w-[600px]"><thead className="text-[10px] uppercase font-black text-slate-500 border-b border-white/5"><tr><th className="pb-8 pr-4">Nomenclature</th><th className="pb-8 pr-4">Logic Code</th><th className="pb-8 text-right pr-4">Metric</th><th className="pb-8 text-right">Unit Val</th></tr></thead><tbody className="divide-y divide-white/5">{extractResult.items.map((item, i) => (<tr key={i} className="group hover:bg-white/[0.02] transition-all"><td className="py-8 pr-4"><p className="font-black text-slate-200 text-sm">{item.name}</p><div className="mt-2 flex items-center gap-3"><div className="w-16 h-1 bg-white/5 rounded-full overflow-hidden"><div className="h-full bg-green-500" style={{ width: '100%' }}></div></div><span className="text-[8px] font-black text-slate-600 uppercase">Confidence: 100%</span></div></td><td className="py-8 pr-4 font-mono text-[11px] font-bold text-orange-500/60 uppercase">{item.article}</td><td className="py-8 text-right pr-4"><span className="text-base font-black text-slate-300">{item.qty}</span><span className="text-[10px] text-slate-600 font-black ml-2 uppercase">{item.unit}</span></td><td className="py-8 text-right font-black text-white text-lg">${item.price.toFixed(2)}</td></tr>))}</tbody></table></div>
-                <div className="flex flex-col sm:flex-row gap-5">
-                  <button onClick={handleSync} disabled={syncStatus !== 'idle'} className={`flex-1 py-6 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-2xl ${syncStatus === 'syncing' ? 'bg-slate-800 text-slate-500' : syncStatus === 'done' ? 'bg-green-600 text-white' : 'bg-white text-slate-950 hover:bg-slate-200'}`}>{syncStatus === 'idle' ? 'Sync to ERP Gateway' : syncStatus === 'syncing' ? 'Relaying Data...' : 'Sync Successful'}</button>
-                  <button onClick={downloadPDF} className="flex-1 glass border border-white/10 text-white py-6 rounded-2xl font-black text-xs uppercase transition-all flex items-center justify-center gap-3 active:scale-95"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>Download Manifest (PDF)</button>
-                </div>
+              <div className="flex flex-col items-center justify-center h-full opacity-10">
+                <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="0.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <p className="text-4xl font-black uppercase italic tracking-tighter mt-8">Ready for Intake</p>
               </div>
             )}
           </div>
