@@ -1,18 +1,30 @@
 
 import React, { useState } from 'react';
-import { AppView } from '../types';
+import { AppView, UserProfile } from '../types';
 
 interface PricingProps {
+  user: UserProfile;
+  updateUser: (email: string, updates: Partial<UserProfile>) => void;
   setView: (view: AppView) => void;
 }
 
-export const Pricing: React.FC<PricingProps> = ({ setView }) => {
+export const Pricing: React.FC<PricingProps> = ({ user, updateUser, setView }) => {
   const [requestSent, setRequestSent] = useState(false);
 
   const handleRequest = (plan: string) => {
-    // In a real app, this would trigger an email or API call
+    // Simulate updating the user status to 'pending'
+    updateUser(user.email, {
+      subscription: {
+        ...user.subscription,
+        paymentStatus: 'pending_verification'
+      }
+    });
+    
     setRequestSent(true);
-    setTimeout(() => setRequestSent(false), 5000);
+    setTimeout(() => {
+      setRequestSent(false);
+      setView(AppView.PROFILE);
+    }, 3000);
   };
 
   const tiers = [
@@ -20,10 +32,10 @@ export const Pricing: React.FC<PricingProps> = ({ setView }) => {
       name: "Starter",
       price: "$0",
       description: "Perfect for initial industrial validation.",
-      features: ["10 Free Neural Scans", "Standard Verification", "Community Support"],
+      features: ["5 Free Neural Scans", "Standard Verification", "Community Support"],
       button: "Current Plan",
       color: "slate",
-      disabled: true
+      disabled: user.subscription.tier === 'Free'
     },
     {
       name: "Professional",
@@ -53,13 +65,13 @@ export const Pricing: React.FC<PricingProps> = ({ setView }) => {
 
       {requestSent && (
         <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[200] w-full max-w-md animate-in slide-in-from-top-8">
-           <div className="bg-green-600 text-white p-6 rounded-3xl shadow-2xl flex items-center gap-4 border border-white/20">
+           <div className="bg-orange-600 text-white p-6 rounded-3xl shadow-2xl flex items-center gap-4 border border-white/20">
               <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center shrink-0">
                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
               </div>
               <div>
-                <p className="font-black uppercase text-xs tracking-widest">Request Logged</p>
-                <p className="text-[10px] opacity-80 uppercase font-bold">Our compliance team will contact you with a formal invoice.</p>
+                <p className="font-black uppercase text-xs tracking-widest">Transaction Initiated</p>
+                <p className="text-[10px] opacity-80 uppercase font-bold">Verification node active. Redirecting to Command Center...</p>
               </div>
            </div>
         </div>
@@ -101,9 +113,9 @@ export const Pricing: React.FC<PricingProps> = ({ setView }) => {
 
       <section className="glass border border-white/10 rounded-[4rem] p-16 flex flex-col md:flex-row items-center justify-between gap-12">
         <div className="max-w-xl">
-           <h4 className="text-3xl font-black text-white mb-4 uppercase tracking-tight">Need SWIFT/SEPA details?</h4>
+           <h4 className="text-3xl font-black text-white mb-4 uppercase tracking-tight italic">Bank Integration?</h4>
            <p className="text-slate-400 text-sm leading-relaxed font-medium">
-             Our accounting department handles high-value bank transfers globally. We provide full VAT compliance and contractual security for long-term partnerships.
+             Our accounting department handles high-value SWIFT/SEPA transfers. Once you initiate a payment, please allow up to 4 hours for manual node verification.
            </p>
         </div>
         <button 

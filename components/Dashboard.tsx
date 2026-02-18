@@ -2,46 +2,88 @@
 import React, { useState, useRef } from 'react';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
-// Removed unused askOracleAboutData import
-import { extractDataFromImage } from '../services/geminiService';
-import { ExtractionResult, ProcessingMode, UsageStats, AppView, ExportFormat } from '../types';
+import { extractDataFromImage, askOracleAboutData, OracleResponse } from '../services/geminiService';
+import { ExtractionResult, ProcessingMode, AppView, ExportFormat, UserProfile } from '../types';
 
-interface DashboardProps {
-  setView: (view: AppView) => void;
-  onReportError: (err: string) => void;
-  tier: 'Free' | 'Pro' | 'Enterprise';
+interface Message {
+  role: 'user' | 'oracle';
+  content: string;
+  sources?: { title: string; uri: string }[];
 }
 
-export const Dashboard: React.FC<DashboardProps> = ({ setView, onReportError, tier }) => {
+interface DashboardProps {
+  user: UserProfile;
+  setView: (view: AppView) => void;
+  onReportError: (err: string) => void;
+  onExtractionComplete: (result: ExtractionResult) => void;
+}
+
+export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportError, onExtractionComplete }) => {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [extractResult, setExtractResult] = useState<ExtractionResult | null>(null);
   const [mode, setMode] = useState<ProcessingMode>(ProcessingMode.INVOICE);
-  
-  const [usage, setUsage] = useState<UsageStats>({ used: 7, limit: tier === 'Free' ? 10 : 1000, tier });
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'done'>('idle');
+  
+  // Oracle State
+  const [oracleQuery, setOracleQuery] = useState('');
+  const [oracleMessages, setOracleMessages] = useState<Message[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [useSearch, setUseSearch] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const oracleEndRef = useRef<HTMLDivElement>(null);
 
-  // Added handleSync implementation to fix "Cannot find name 'handleSync'" error
+  const hasCredits = user.creditsUsed < user.creditsLimit;
+
+  const scrollToBottom = () => {
+    oracleEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
   const handleSync = () => {
     setSyncStatus('syncing');
     setTimeout(() => setSyncStatus('done'), 1500);
     setTimeout(() => setSyncStatus('idle'), 3000);
   };
 
+  const handleOracleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!oracleQuery.trim() || !extractResult || isSearching) return;
+
+    const userMsg = oracleQuery;
+    setOracleQuery('');
+    setOracleMessages(prev => [...prev, { role: 'user', content: userMsg }]);
+    setIsSearching(true);
+
+    try {
+      const response = await askOracleAboutData(userMsg, extractResult, useSearch);
+      setOracleMessages(prev => [...prev, { 
+        role: 'oracle', 
+        content: response.text, 
+        sources: response.sources 
+      }]);
+      setTimeout(scrollToBottom, 100);
+    } catch (err) {
+      onReportError("ORACLE_INTERFACE_FAULT");
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
   const handleFileExtraction = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (usage.used >= usage.limit) {
-      setError("QUOTA_HALT: Capacity threshold reached.");
+    
+    if (!hasCredits) {
+      setError("QUOTA_HALT: 0 Neural Credits remaining. Please upgrade your node.");
       return;
     }
 
     setLoading(true);
     setStatus('ISOLATING PAYLOAD...');
     setError(null);
+    setOracleMessages([]);
 
     const reader = new FileReader();
     reader.onloadend = async () => {
@@ -50,14 +92,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ setView, onReportError, ti
       
       try {
         const data = await extractDataFromImage(base64, file.type, mode);
-        // Transform service result to include ID and Date for history
         const finalResult: ExtractionResult = {
           ...data,
           id: Math.random().toString(36).substr(2, 9),
           date: new Date().toLocaleDateString()
         };
         setExtractResult(finalResult);
-        setUsage(prev => ({ ...prev, used: prev.used + 1 }));
+        onExtractionComplete(finalResult);
       } catch (err: any) {
         setError(err.message || "SYSTEM_FAILURE");
       } finally {
@@ -69,6 +110,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setView, onReportError, ti
 
   const handleExport = (format: ExportFormat) => {
     if (!extractResult) return;
+    const tier = user.subscription.tier;
 
     if (format === '1C_XML' && tier !== 'Enterprise') {
       onReportError("TIER_RESTRICTION: 1C/ERP XML export requires Enterprise Node.");
@@ -87,11 +129,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ setView, onReportError, ti
       doc.autoTable({ startY: 55, head: [['Nomenclature', 'SKU/Article', 'Quantity', 'Unit Value']], body: tableData });
       doc.save(`PHX_${extractResult.client}.pdf`);
     } else {
-      // Logic for CSV/Excel/1C would trigger here
-      console.log(`Executing ${format} Relay...`);
       setSyncStatus('syncing');
       setTimeout(() => setSyncStatus('done'), 1500);
-      setTimeout(() => setSyncStatus('idle'), 3000);
     }
   };
 
@@ -100,13 +139,23 @@ export const Dashboard: React.FC<DashboardProps> = ({ setView, onReportError, ti
       {/* Console Nav */}
       <div className="flex flex-col lg:flex-row items-center justify-between glass border border-white/10 rounded-[2rem] p-4 px-10">
         <div className="flex items-center gap-6">
-          <div className="flex items-center gap-2 px-4 py-2 bg-orange-600/10 rounded-full border border-orange-600/20">
-             <div className="w-1.5 h-1.5 bg-orange-500 rounded-full animate-pulse"></div>
-             <span className="text-[10px] font-black uppercase tracking-widest text-orange-500">Node: {tier}</span>
+          <div className="flex items-center gap-4 px-4 py-2 bg-slate-900 rounded-full border border-white/5">
+             <div className="flex flex-col">
+                <span className="text-[8px] font-black uppercase text-slate-500 tracking-widest">Neural Credits</span>
+                <span className={`text-[10px] font-black uppercase ${hasCredits ? 'text-orange-500' : 'text-red-500'}`}>
+                  {user.creditsUsed} / {user.creditsLimit}
+                </span>
+             </div>
+             <div className="w-16 h-1 bg-white/5 rounded-full overflow-hidden">
+                <div 
+                  className={`h-full transition-all ${hasCredits ? 'bg-orange-500' : 'bg-red-500'}`}
+                  style={{ width: `${(user.creditsUsed / user.creditsLimit) * 100}%` }}
+                ></div>
+             </div>
           </div>
           <div className="flex gap-4">
             {Object.values(ProcessingMode).map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={`px-6 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${mode === m ? 'bg-orange-600 text-white' : 'text-slate-500'}`}>{m}</button>
+              <button key={m} onClick={() => setMode(m)} className={`px-6 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${mode === m ? 'bg-orange-600 text-white' : 'text-slate-500 hover:text-white'}`}>{m}</button>
             ))}
           </div>
         </div>
@@ -115,18 +164,106 @@ export const Dashboard: React.FC<DashboardProps> = ({ setView, onReportError, ti
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-4 space-y-6">
-          <div className="glass border border-white/10 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden group">
+          <div className="glass border border-white/10 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden">
             <h2 className="text-2xl font-black mb-8 flex items-center gap-3 uppercase">Gate Access</h2>
-            <div onClick={() => !loading && fileInputRef.current?.click()} className={`border-2 border-dashed rounded-[2rem] p-12 text-center transition-all cursor-pointer flex flex-col items-center gap-5 ${loading ? 'border-slate-800 opacity-50' : 'border-slate-800 hover:border-orange-500/50'}`}>
-              <input type="file" ref={fileInputRef} onChange={handleFileExtraction} className="hidden" accept="image/*,application/pdf" />
-              <div className="w-16 h-16 bg-orange-600/10 text-orange-500 rounded-2xl flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></div>
-              <p className="font-black text-white text-lg tracking-tight">Ingest Load</p>
-            </div>
+            
+            {!hasCredits ? (
+              <div className="bg-red-500/10 border border-red-500/20 rounded-[2rem] p-10 text-center space-y-6 animate-pulse">
+                <p className="text-red-500 font-black text-xs uppercase tracking-widest leading-relaxed">System Halted: Neural Quota Depleted</p>
+                <button 
+                  onClick={() => setView(AppView.PRICING)}
+                  className="w-full py-4 bg-red-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest"
+                >
+                  Request Power Surge
+                </button>
+              </div>
+            ) : (
+              <div onClick={() => !loading && fileInputRef.current?.click()} className={`border-2 border-dashed rounded-[2rem] p-12 text-center transition-all cursor-pointer flex flex-col items-center gap-5 ${loading ? 'border-slate-800 opacity-50' : 'border-slate-800 hover:border-orange-500/50'}`}>
+                <input type="file" ref={fileInputRef} onChange={handleFileExtraction} className="hidden" accept="image/*,application/pdf" />
+                <div className="w-16 h-16 bg-orange-600/10 text-orange-500 rounded-2xl flex items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                </div>
+                <p className="font-black text-white text-lg tracking-tight">Ingest Load</p>
+                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest italic">1 credit per operation</p>
+              </div>
+            )}
+            
+            {error && (
+              <div className="mt-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+                 <p className="text-[9px] font-black text-red-500 uppercase">{error}</p>
+              </div>
+            )}
           </div>
+
+          {extractResult && (
+            <div className={`glass border rounded-[2.5rem] p-8 shadow-2xl transition-all duration-500 ${useSearch ? 'border-blue-500/50 shadow-blue-500/10' : 'border-white/10'}`}>
+               <div className="flex justify-between items-center mb-6">
+                 <h2 className="text-xl font-black text-white uppercase italic tracking-tighter">Neural Oracle</h2>
+                 <div className="flex items-center gap-2">
+                    <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Ground Truth Search</span>
+                    <button 
+                      onClick={() => setUseSearch(!useSearch)}
+                      className={`w-8 h-4 rounded-full relative transition-all ${useSearch ? 'bg-blue-600' : 'bg-slate-800'}`}
+                    >
+                      <div className={`absolute top-0.5 w-3 h-3 bg-white rounded-full transition-all ${useSearch ? 'translate-x-4.5' : 'translate-x-0.5'}`}></div>
+                    </button>
+                 </div>
+               </div>
+
+               <div className="h-[300px] overflow-y-auto mb-6 pr-2 space-y-4 custom-scrollbar">
+                  {oracleMessages.length === 0 ? (
+                    <p className="text-[10px] text-slate-600 font-black uppercase text-center mt-20 opacity-30">Interrogator Standby...</p>
+                  ) : (
+                    oracleMessages.map((msg, i) => (
+                      <div key={i} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
+                        <div className={`max-w-[85%] p-4 rounded-2xl text-[11px] font-medium leading-relaxed ${
+                          msg.role === 'user' ? 'bg-orange-600 text-white' : 'bg-white/5 text-slate-300 border border-white/10'
+                        }`}>
+                          {msg.content}
+                          {msg.sources && msg.sources.length > 0 && (
+                            <div className="mt-4 pt-4 border-t border-white/10 space-y-2">
+                               <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Intelligence Citations:</p>
+                               <div className="flex flex-wrap gap-2">
+                                 {msg.sources.map((s, idx) => (
+                                   <a key={idx} href={s.uri} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-2 py-1 bg-blue-500/10 border border-blue-500/20 rounded text-[9px] text-blue-400 hover:bg-blue-500/20 transition-all">
+                                     <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                                     {s.title.length > 15 ? s.title.substring(0, 15) + '...' : s.title}
+                                   </a>
+                                 ))}
+                               </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                  {isSearching && (
+                    <div className="flex gap-2 items-center text-blue-500 animate-pulse">
+                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce"></div>
+                      <span className="text-[9px] font-black uppercase tracking-widest">Analyzing Web Intelligence...</span>
+                    </div>
+                  )}
+                  <div ref={oracleEndRef} />
+               </div>
+
+               <form onSubmit={handleOracleSubmit} className="relative">
+                  <input 
+                    type="text" 
+                    value={oracleQuery}
+                    onChange={(e) => setOracleQuery(e.target.value)}
+                    placeholder="Ask Oracle about data..."
+                    className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-[11px] text-white focus:border-orange-500 outline-none transition-all pr-12"
+                  />
+                  <button type="submit" className="absolute right-2 top-1.5 w-8 h-8 flex items-center justify-center text-orange-500 hover:text-white transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  </button>
+               </form>
+            </div>
+          )}
         </div>
 
         <div className="lg:col-span-8">
-          <div className="glass border border-white/10 rounded-[2.5rem] p-10 min-h-[600px] shadow-2xl">
+          <div className="glass border border-white/10 rounded-[2.5rem] p-10 min-h-[600px] shadow-2xl relative">
             {extractResult ? (
               <div className="animate-in fade-in slide-in-from-right-12">
                 <div className="flex justify-between items-end mb-12">
@@ -139,18 +276,43 @@ export const Dashboard: React.FC<DashboardProps> = ({ setView, onReportError, ti
                    </div>
                 </div>
 
-                {/* Export Control Grid */}
+                {/* Data Grid */}
+                <div className="mb-12 overflow-x-auto">
+                   <table className="w-full text-left">
+                      <thead>
+                        <tr className="border-b border-white/5 text-[9px] text-slate-500 uppercase font-black tracking-widest">
+                          <th className="pb-4">Nomenclature</th>
+                          <th className="pb-4">Article</th>
+                          <th className="pb-4">Qty</th>
+                          <th className="pb-4">Unit</th>
+                          <th className="pb-4 text-right">Price</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {extractResult.items.map((item, idx) => (
+                          <tr key={idx} className="border-b border-white/5 group hover:bg-white/[0.02] transition-all">
+                            <td className="py-4 text-xs font-bold text-white uppercase">{item.name}</td>
+                            <td className="py-4 text-[10px] font-mono text-slate-400">{item.article}</td>
+                            <td className="py-4 text-xs font-black text-orange-500">{item.qty}</td>
+                            <td className="py-4 text-[9px] font-black text-slate-500 uppercase">{item.unit}</td>
+                            <td className="py-4 text-xs font-black text-white text-right">${item.price.toFixed(2)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                   </table>
+                </div>
+
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-12">
                    {(['PDF', 'EXCEL', 'CSV', '1C_XML'] as ExportFormat[]).map(fmt => (
                      <button 
                        key={fmt} 
                        onClick={() => handleExport(fmt)}
                        className={`p-6 rounded-2xl border flex flex-col items-center gap-3 transition-all active:scale-95 ${
-                         fmt === '1C_XML' && tier !== 'Enterprise' ? 'opacity-30 border-white/5' : 'border-white/10 bg-white/5 hover:bg-orange-600 hover:border-orange-600'
+                         fmt === '1C_XML' && user.subscription.tier !== 'Enterprise' ? 'opacity-30 border-white/5 cursor-not-allowed' : 'border-white/10 bg-white/5 hover:bg-orange-600 hover:border-orange-600'
                        }`}
                      >
                        <span className="text-[10px] font-black uppercase tracking-widest">{fmt}</span>
-                       {fmt === '1C_XML' && tier !== 'Enterprise' && <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>}
+                       {fmt === '1C_XML' && user.subscription.tier !== 'Enterprise' && <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>}
                      </button>
                    ))}
                 </div>
@@ -165,6 +327,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ setView, onReportError, ti
               <div className="flex flex-col items-center justify-center h-full opacity-10">
                 <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="0.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 <p className="text-4xl font-black uppercase italic tracking-tighter mt-8">Ready for Intake</p>
+              </div>
+            )}
+            
+            {loading && (
+              <div className="absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center backdrop-blur-md rounded-[2.5rem] z-50">
+                 <div className="w-16 h-16 border-t-4 border-orange-500 rounded-full animate-spin mb-6"></div>
+                 <p className="text-orange-500 font-black text-[10px] uppercase tracking-[0.2em]">{status}</p>
               </div>
             )}
           </div>

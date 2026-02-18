@@ -42,50 +42,52 @@ export const Landing: React.FC<LandingProps> = ({ setView }) => {
         <div className="absolute top-[20%] left-[-10%] w-[600px] h-[600px] bg-orange-600/10 rounded-full blur-[120px] -z-10"></div>
       </section>
 
-      {/* Industrial Evolution (Roadmap) Section */}
+      {/* Revised Industrial Evolution (Roadmap) */}
       <section className="py-32 px-6 bg-slate-900/20 border-y border-white/5 relative">
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col md:flex-row justify-between items-end mb-20 gap-8">
             <div>
-              <h2 className="text-4xl font-black uppercase tracking-widest text-white mb-2">The Evolution</h2>
-              <p className="text-slate-500 font-bold uppercase text-xs tracking-widest">Blitzkrieg Deployment Strategy 2024-2025</p>
+              <h2 className="text-4xl font-black uppercase tracking-widest text-white mb-2">Project Progress</h2>
+              <p className="text-slate-500 font-bold uppercase text-xs tracking-widest">Operational Status: Node Active</p>
             </div>
             <div className="text-right">
-              <span className="text-orange-500 font-black text-6xl italic leading-none opacity-20">01-03</span>
+              <span className="text-orange-500 font-black text-6xl italic leading-none opacity-20">2024.Q4</span>
             </div>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-16 relative">
-            {/* Phase 1 */}
-            <div className="relative z-10 p-8 glass border border-white/5 rounded-3xl">
+            {/* Phase 1 - COMPLETED */}
+            <div className="relative z-10 p-8 glass border border-orange-500/30 rounded-3xl bg-orange-600/5">
+              <div className="absolute -top-4 -right-4 bg-green-500 text-slate-950 px-4 py-1 rounded-full text-[8px] font-black uppercase tracking-widest shadow-lg">Deployed</div>
               <div className="w-12 h-12 bg-orange-600/20 text-orange-500 rounded-xl flex items-center justify-center mb-6 font-black border border-orange-600/30">01</div>
-              <div className="text-orange-500 font-black text-[10px] mb-4 uppercase tracking-[0.2em]">Active // Industrial Hub</div>
-              <h3 className="text-2xl font-black mb-4 text-white">Multi-Modality</h3>
-              <p className="text-sm text-slate-500 leading-relaxed text-justify">Neural extraction for Blueprints (BOM), Commercial Invoices, and Logistics Reconciliation. Heuristic risk audit active.</p>
+              <div className="text-orange-500 font-black text-[10px] mb-4 uppercase tracking-[0.2em]">Core // Neural Engine</div>
+              <h3 className="text-2xl font-black mb-4 text-white">Multi-Modal Core</h3>
+              <p className="text-sm text-slate-500 leading-relaxed text-justify">Extraction for Blueprints, BOMs, and Invoices is fully operational. Admin HQ and Billing Matrix active.</p>
               <div className="mt-8 w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
-                <div className="bg-orange-500 h-full w-full shadow-[0_0_10px_rgba(249,115,22,0.8)]"></div>
+                <div className="bg-green-500 h-full w-full shadow-[0_0_10px_rgba(34,197,94,0.8)]"></div>
               </div>
             </div>
             
-            {/* Phase 2 */}
-            <div className="relative z-10 p-8 glass border border-white/5 rounded-3xl group">
+            {/* Phase 2 - INTEGRATION */}
+            <div className="relative z-10 p-8 glass border border-blue-500/30 rounded-3xl bg-blue-600/5 group">
+              <div className="absolute -top-4 -right-4 bg-blue-500 text-white px-4 py-1 rounded-full text-[8px] font-black uppercase tracking-widest shadow-lg">Active Dev</div>
               <div className="w-12 h-12 bg-blue-600/20 text-blue-400 rounded-xl flex items-center justify-center mb-6 font-black border border-blue-600/30 transition-all group-hover:scale-110">02</div>
-              <div className="text-blue-400 font-black text-[10px] mb-4 uppercase tracking-[0.2em]">Q1 2025 // Integration Hook</div>
-              <h3 className="text-2xl font-black mb-4 text-white">Autonomous Flow</h3>
-              <p className="text-sm text-slate-500 leading-relaxed text-justify">Email-to-Data gateway & Direct ERP sync (SAP, QuickBooks, Oracle). Zero-touch document synthesis for USA markets.</p>
+              <div className="text-blue-400 font-black text-[10px] mb-4 uppercase tracking-[0.2em]">Q1 2025 // Ecosystem</div>
+              <h3 className="text-2xl font-black mb-4 text-white">Cloud Scaling</h3>
+              <p className="text-sm text-slate-500 leading-relaxed text-justify">Migration to High-Performance Cloud Nodes. Native API Gateway and Direct ERP (SAP/1C) connectors.</p>
               <div className="mt-8 w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
-                <div className="bg-blue-400 h-full w-[45%] animate-pulse"></div>
+                <div className="bg-blue-400 h-full w-[65%] animate-pulse"></div>
               </div>
             </div>
             
-            {/* Phase 3 */}
+            {/* Phase 3 - VISION */}
             <div className="relative z-10 p-8 glass border border-white/5 rounded-3xl group">
               <div className="w-12 h-12 bg-purple-600/20 text-purple-400 rounded-xl flex items-center justify-center mb-6 font-black border border-purple-600/30 transition-all group-hover:scale-110">03</div>
-              <div className="text-purple-400 font-black text-[10px] mb-4 uppercase tracking-[0.2em]">Q2 2025 // Global Intelligence</div>
-              <h3 className="text-2xl font-black mb-4 text-white">Market Predictor</h3>
-              <p className="text-sm text-slate-500 leading-relaxed text-justify">Predictive supply chain risk mapping and global pricing benchmarks based on proprietary industrial data flows.</p>
+              <div className="text-purple-400 font-black text-[10px] mb-4 uppercase tracking-[0.2em]">Q2 2025 // Intelligence</div>
+              <h3 className="text-2xl font-black mb-4 text-white">Predictive Edge</h3>
+              <p className="text-sm text-slate-500 leading-relaxed text-justify">Predictive supply chain risk mapping. Automated price variance forecasting and global benchmarking.</p>
               <div className="mt-8 w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
-                <div className="bg-purple-400 h-full w-[10%]"></div>
+                <div className="bg-purple-400 h-full w-[15%]"></div>
               </div>
             </div>
           </div>

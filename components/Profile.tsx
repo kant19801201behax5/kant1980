@@ -17,7 +17,7 @@ export const Profile: React.FC<ProfileProps> = ({ user, setView }) => {
       <div className="flex flex-col lg:flex-row gap-8 justify-between items-start">
         <div className="space-y-4">
           <div className="flex items-center gap-6">
-            <div className="w-24 h-24 bg-orange-600 rounded-[2rem] flex items-center justify-center text-4xl font-black text-white shadow-2xl">
+            <div className="w-24 h-24 bg-orange-600 rounded-[2rem] flex items-center justify-center text-4xl font-black text-white shadow-2xl shadow-orange-600/20">
               {user.email[0].toUpperCase()}
             </div>
             <div>
@@ -29,12 +29,18 @@ export const Profile: React.FC<ProfileProps> = ({ user, setView }) => {
 
         <div className="glass border border-white/10 p-8 rounded-[2.5rem] flex gap-12">
           <div className="text-center">
-            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Security Node</p>
-            <div className="px-4 py-2 bg-green-500/10 border border-green-500/20 rounded-full text-green-500 text-[10px] font-black uppercase">Active</div>
+            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Finance Link</p>
+            <div className={`px-4 py-2 border rounded-full text-[10px] font-black uppercase transition-all ${
+              user.subscription.paymentStatus === 'verified' ? 'bg-green-500/10 border-green-500/20 text-green-500' :
+              user.subscription.paymentStatus === 'pending_verification' ? 'bg-orange-500/10 border-orange-500/20 text-orange-500 animate-pulse' : 'bg-slate-800 border-white/5 text-slate-500'
+            }`}>
+              {user.subscription.paymentStatus === 'verified' ? 'PAYMENT_OK' : 
+               user.subscription.paymentStatus === 'pending_verification' ? 'VERIFYING_BANK_DOCS' : 'IDLE'}
+            </div>
           </div>
           <div className="text-center">
-             <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Loyalty Scale</p>
-             <p className="text-xl font-black text-white">452 <span className="text-[10px] text-orange-500">PHX</span></p>
+             <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Neural Quota</p>
+             <p className="text-xl font-black text-white">{(user.creditsLimit - user.creditsUsed).toLocaleString()} <span className="text-[10px] text-orange-500 italic">Remaining</span></p>
           </div>
         </div>
       </div>
@@ -44,16 +50,28 @@ export const Profile: React.FC<ProfileProps> = ({ user, setView }) => {
         <div className="lg:col-span-4 space-y-8">
           <div className="glass border border-orange-500/20 rounded-[3rem] p-10 relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-orange-600/10 rounded-full blur-3xl"></div>
-            <h3 className="text-xl font-black text-white uppercase mb-8 flex items-center gap-3">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="text-orange-500"><path d="M12 2v20"/><path d="m17 5-5-3-5 3"/><path d="m17 19-5 3-5-3"/><path d="M2 12h20"/></svg>
+            <h3 className="text-xl font-black text-white uppercase mb-8 flex items-center gap-3 italic">
               Billing Matrix
             </h3>
 
             <div className="space-y-6">
               <div className="p-6 bg-white/5 rounded-2xl border border-white/5">
-                <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-1">Current Tier</p>
+                <div className="flex justify-between items-center mb-1">
+                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Current Active Tier</p>
+                  {user.subscription.paymentStatus === 'pending_verification' && (
+                    <span className="text-[8px] font-black text-orange-500 uppercase animate-pulse">Upgrade Pending</span>
+                  )}
+                </div>
                 <p className="text-3xl font-black text-white uppercase italic">{user.subscription.tier}</p>
               </div>
+
+              {user.subscription.paymentStatus === 'pending_verification' && (
+                <div className="p-4 bg-orange-600/10 border border-orange-500/20 rounded-xl">
+                   <p className="text-[9px] text-orange-400 font-bold uppercase leading-relaxed">
+                     Our treasury node is currently verifying your SWIFT/SEPA transfer. Access will be provisioned within 2-4 hours.
+                   </p>
+                </div>
+              )}
 
               <div className="flex items-center justify-between p-4 bg-slate-950/50 rounded-2xl border border-white/5">
                 <span className="text-[10px] font-black text-slate-400 uppercase">Billing Cycle</span>
@@ -65,7 +83,7 @@ export const Profile: React.FC<ProfileProps> = ({ user, setView }) => {
                   <button 
                     onClick={() => setBillingCycle('yearly')}
                     className={`px-4 py-2 rounded-lg text-[9px] font-black uppercase transition-all ${billingCycle === 'yearly' ? 'bg-orange-600 text-white' : 'text-slate-500'}`}
-                  >Yearly (-20%)</button>
+                  >Yearly</button>
                 </div>
               </div>
 
@@ -81,7 +99,7 @@ export const Profile: React.FC<ProfileProps> = ({ user, setView }) => {
 
               <button 
                 onClick={() => setView(AppView.PRICING)}
-                className="w-full py-5 bg-orange-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-orange-500 transition-all shadow-xl active:scale-95"
+                className="w-full py-5 bg-white text-slate-950 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all shadow-xl active:scale-95"
               >
                 Modify Subscription
               </button>
@@ -89,15 +107,15 @@ export const Profile: React.FC<ProfileProps> = ({ user, setView }) => {
           </div>
 
           <div className="glass border border-white/5 rounded-[3rem] p-10">
-            <h3 className="text-sm font-black text-slate-500 uppercase tracking-widest mb-6">Security & Payment</h3>
+            <h3 className="text-sm font-black text-slate-500 uppercase tracking-widest mb-6 italic">Secure Payment Node</h3>
             <div className="space-y-4">
                <div className="flex items-center gap-4 p-4 bg-white/5 rounded-2xl border border-white/5 group hover:border-blue-500/30 cursor-pointer transition-all">
                   <div className="w-10 h-6 bg-slate-800 rounded border border-white/10 flex items-center justify-center">
-                    <span className="text-[8px] font-black italic">VISA</span>
+                    <span className="text-[8px] font-black italic">BANK</span>
                   </div>
-                  <span className="text-xs font-mono text-slate-300">**** **** **** 4592</span>
+                  <span className="text-xs font-mono text-slate-300">WIRE TRANSFER ACTIVE</span>
                </div>
-               <p className="text-[8px] text-slate-600 uppercase font-black tracking-widest text-center">Data is tokenized via PCI DSS Node</p>
+               <p className="text-[8px] text-slate-600 uppercase font-black tracking-widest text-center">Formal Invoicing Policy Active</p>
             </div>
           </div>
         </div>
@@ -106,9 +124,9 @@ export const Profile: React.FC<ProfileProps> = ({ user, setView }) => {
         <div className="lg:col-span-8 space-y-8">
            <div className="glass border border-white/10 rounded-[3rem] p-10 min-h-[600px]">
               <div className="flex justify-between items-center mb-10">
-                <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter">Manifest History</h3>
+                <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter">Operation History</h3>
                 <div className="flex gap-2">
-                   <button className="px-4 py-2 bg-white/5 rounded-lg text-[10px] font-black text-slate-500 uppercase hover:text-white transition-all">Export Log</button>
+                   <button className="px-4 py-2 bg-white/5 rounded-lg text-[10px] font-black text-slate-500 uppercase hover:text-white transition-all">Export Archive</button>
                 </div>
               </div>
 

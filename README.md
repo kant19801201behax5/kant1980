@@ -1,20 +1,39 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Phoenix AI: Industrial Data Backbone
 
-# Run and deploy your AI Studio app
+**Phoenix AI** is a specialized Vertical SaaS platform designed for heavy industry, logistics, and engineering firms. It transforms unstructured physical and digital documents (Invoices, BOMs, Blueprints) into structured, ERP-ready data using the Gemini 3 Neural Engine.
 
-This contains everything you need to run your app locally.
+## 🚀 Current Technical State (v4.5)
+- **Neural Core**: Integrated with Google Gemini 3 Flash for multi-modal parsing.
+- **Admin HQ**: Real-time system monitoring, cloud scaling alerts, and user management.
+- **SaaS Layer**: Fully implemented billing matrix (Free/Pro/Enterprise) with PCI DSS tokenization simulation.
+- **Marketing Studio**: Integrated Google Veo for autonomous 1080p promo video generation.
+- **Security**: Virtualized sandbox for document sanitization and zero-retention policy.
 
-View your app in AI Studio: https://ai.studio/apps/drive/1dTzYpCCyEDjTk6XUnpop1ciPI9y8ixOY
+## 🛠 Tech Stack
+- **Frontend**: React 19, Tailwind CSS, TypeScript.
+- **AI Models**: 
+  - `gemini-3-flash-preview` (Data Extraction)
+  - `veo-3.1-fast-generate-preview` (Video Ad Production)
+- **Exports**: jsPDF (PDF), Tabular Relay (Excel/CSV), ERP Bridge (1C/XML).
 
-## Run Locally
+## 🗺 Updated Roadmap 2024-2025
 
-**Prerequisites:**  Node.js
+### Phase 1: Neural Foundation [COMPLETED]
+- Multi-modal parsing (Invoices, Blueprints).
+- Tiered subscription logic.
+- Admin dashboard & system health monitoring.
 
+### Phase 2: Ecosystem Connectivity [IN PROGRESS]
+- **API Gateway**: Public endpoints for third-party integrations.
+- **ERP Connectors**: Direct sync with SAP, Oracle, and 1C.
+- **Cloud Scaling**: Migration from E2-Free to scalable Google Cloud Run nodes.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+### Phase 3: Industrial Intelligence [R&D]
+- **Predictive Analytics**: Supply chain risk mapping based on document flow.
+- **Price Benchmarking**: Real-time global market price verification.
+
+## 🛡 Security & Compliance
+Phoenix operates under **Industrial Sovereignty** principles. No data is used for training without explicit Enterprise-level consent. All processing happens in ephemeral nodes.
+
+---
+*Developed for the next generation of global trade.*

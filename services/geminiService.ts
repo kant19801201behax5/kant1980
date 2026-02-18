@@ -89,7 +89,16 @@ export const extractDataFromImage = async (
   }
 };
 
-export const askOracleAboutData = async (query: string, data: ExtractionResult): Promise<string> => {
+export interface OracleResponse {
+  text: string;
+  sources: { title: string; uri: string }[];
+}
+
+export const askOracleAboutData = async (
+  query: string, 
+  data: ExtractionResult, 
+  useSearch: boolean = false
+): Promise<OracleResponse> => {
   const ai = getAI();
   try {
     const response = await ai.models.generateContent({
@@ -99,11 +108,30 @@ export const askOracleAboutData = async (query: string, data: ExtractionResult):
         Context: Analyzing ${data.doc_type} for client ${data.client}. Total sum: ${data.total_sum}.
         Detailed items: ${JSON.stringify(data.items)}
         User Query: "${query}"
-        Rule: Be technical, concise, and professional. Use industrial terminology.
+        Rule: Be technical, concise, and professional. Use industrial terminology. 
+        ${useSearch ? "Ground your response in real-time market data or web search if pricing/technical standards are queried." : ""}
       `,
+      config: useSearch ? { tools: [{ googleSearch: {} }] } : undefined
     });
-    return response.text.trim();
+
+    const sources: { title: string; uri: string }[] = [];
+    const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
+    if (chunks) {
+      chunks.forEach((chunk: any) => {
+        if (chunk.web) {
+          sources.push({ title: chunk.web.title, uri: chunk.web.uri });
+        }
+      });
+    }
+
+    return {
+      text: response.text || "ORACLE_SILENT: No response generated.",
+      sources: Array.from(new Map(sources.map(s => [s.uri, s])).values()) // De-duplicate by URI
+    };
   } catch (e) {
-    return "ORACLE_OFFLINE: Unable to process complex interrogation at this time.";
+    return {
+      text: "ORACLE_OFFLINE: Unable to process complex interrogation at this time.",
+      sources: []
+    };
   }
 };

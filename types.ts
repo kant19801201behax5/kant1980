@@ -53,9 +53,12 @@ export interface SystemHealth {
   blacklistedIPs: string[];
 }
 
+export type PaymentStatus = 'idle' | 'pending_verification' | 'verified' | 'rejected';
+
 export interface Subscription {
   tier: 'Free' | 'Pro' | 'Enterprise';
   status: 'active' | 'past_due' | 'canceled' | 'banned';
+  paymentStatus: PaymentStatus;
   billingCycle: 'monthly' | 'yearly';
   nextPaymentDate: string;
   autoRenew: boolean;
@@ -67,10 +70,8 @@ export interface UserProfile {
   company: string;
   subscription: Subscription;
   history: ExtractionResult[];
-  usage: {
-    used: number;
-    limit: number;
-  };
+  creditsUsed: number;
+  creditsLimit: number;
 }
 
 export type ExportFormat = 'PDF' | 'EXCEL' | 'CSV' | '1C_XML' | 'JSON';
