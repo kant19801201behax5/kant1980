@@ -51,27 +51,42 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="min-h-screen pt-24 pb-12 px-4 md:px-8 max-w-7xl mx-auto flex flex-col gap-8">
-      {/* Dynamic Mode Selector */}
-      <div className="flex justify-center mb-4">
-        <div className="bg-slate-900/80 backdrop-blur-xl p-2 rounded-2xl border border-white/5 flex gap-2 shadow-2xl">
-          {Object.values(ProcessingMode).map((m) => {
-            const color = getModeColor(m);
-            const isActive = mode === m;
-            return (
-              <button
-                key={m}
-                onClick={() => setMode(m)}
-                className={`px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-2 ${
-                  isActive 
-                  ? `bg-${color}-600 text-white shadow-lg shadow-${color}-600/30 scale-105` 
-                  : 'text-slate-500 hover:text-slate-300 hover:bg-white/5'
-                }`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-white animate-pulse' : `bg-${color}-500/50`}`}></span>
-                {m}
-              </button>
-            );
-          })}
+      {/* Strategic Integration Bar */}
+      <div className="flex flex-col md:flex-row items-center justify-between glass border border-white/10 rounded-[2rem] p-4 md:px-10 gap-6">
+        <div className="flex items-center gap-6 overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
+          <div className="flex items-center gap-2 px-4 py-2 bg-orange-600/10 rounded-full border border-orange-600/20 shadow-lg">
+             <div className="w-1.5 h-1.5 bg-orange-500 rounded-full animate-pulse"></div>
+             <span className="text-[10px] font-black uppercase tracking-widest text-orange-500 whitespace-nowrap">Extraction Mode</span>
+          </div>
+          <div className="flex items-center gap-4">
+            {Object.values(ProcessingMode).map((m) => {
+              const color = getModeColor(m);
+              const isActive = mode === m;
+              return (
+                <button
+                  key={m}
+                  onClick={() => setMode(m)}
+                  className={`px-6 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${
+                    isActive 
+                    ? `bg-${color}-600 text-white shadow-xl shadow-${color}-600/30` 
+                    : 'text-slate-500 hover:text-slate-300'
+                  }`}
+                >
+                  {m}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        
+        <div className="flex items-center gap-6 border-l border-white/5 pl-6 hidden lg:flex">
+           <div className="text-right">
+              <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Automation Ready</p>
+              <div className="flex gap-2 mt-1">
+                 <div title="Email Parser" className="w-6 h-6 rounded-lg bg-white/5 flex items-center justify-center grayscale hover:grayscale-0 cursor-help transition-all opacity-50"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div>
+                 <div title="SAP Connector" className="w-6 h-6 rounded-lg bg-white/5 flex items-center justify-center grayscale hover:grayscale-0 cursor-help transition-all opacity-50"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg></div>
+              </div>
+           </div>
         </div>
       </div>
 
@@ -83,7 +98,7 @@ export const Dashboard: React.FC = () => {
             
             <h2 className="text-2xl font-black mb-8 flex items-center gap-3">
               <span className={`w-3 h-3 rounded-full animate-pulse bg-${getModeColor(mode)}-500`}></span>
-              Document Feed
+              Industrial Feed
             </h2>
             
             <div 
@@ -120,11 +135,11 @@ export const Dashboard: React.FC = () => {
             {preview && !loading && (
               <div className="mt-10 animate-in slide-in-from-bottom-4 duration-700">
                 <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest mb-4 flex items-center gap-2">
-                  <span className="w-1 h-1 bg-slate-500 rounded-full"></span> Source Identification
+                  <span className="w-1 h-1 bg-slate-500 rounded-full"></span> Neural Scan Origin
                 </p>
                 <div className="aspect-[3/4] rounded-2xl overflow-hidden border border-white/5 relative group cursor-zoom-in">
-                  <img src={preview} className="w-full h-full object-cover grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-1000" alt="Source" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-60"></div>
+                  <img src={preview} className="w-full h-full object-cover grayscale opacity-40 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-1000" alt="Source" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-80"></div>
                 </div>
               </div>
             )}
@@ -136,11 +151,11 @@ export const Dashboard: React.FC = () => {
           <div className="glass border border-white/10 rounded-[2.5rem] p-10 min-h-[700px] shadow-2xl relative overflow-hidden">
             {!extractResult ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center p-12 text-center">
-                <div className="w-32 h-32 bg-white/[0.02] rounded-[3rem] border border-white/5 flex items-center justify-center mb-10 rotate-12 animate-pulse-soft">
-                   <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="text-slate-700"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <div className="w-40 h-40 bg-white/[0.01] rounded-[4rem] border border-white/5 flex items-center justify-center mb-10 rotate-12 animate-pulse-soft">
+                   <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="0.8" className="text-slate-800 opacity-40"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
                 </div>
-                <h3 className="text-3xl font-black mb-3 uppercase tracking-tighter text-slate-800">Phoenix System Idle</h3>
-                <p className="text-base max-w-sm leading-relaxed text-slate-600 font-medium">Ready for multi-modality data synthesis. Ingest document to activate neural extraction loop.</p>
+                <h3 className="text-4xl font-black mb-3 uppercase tracking-tighter text-slate-800">Phoenix Idle</h3>
+                <p className="text-lg max-w-sm leading-relaxed text-slate-600 font-medium">System optimized for high-velocity industrial synthesis. Feed document to initialize.</p>
               </div>
             ) : (
               <div className="animate-in fade-in slide-in-from-right-12 duration-700">
@@ -156,11 +171,11 @@ export const Dashboard: React.FC = () => {
                       </span>
                     </div>
                     <h3 className="text-5xl font-black text-white tracking-tighter mb-2">{extractResult.client}</h3>
-                    <p className="text-xs text-slate-500 font-medium">Document ID: PHX-{Math.random().toString(36).substring(7).toUpperCase()}</p>
+                    <p className="text-xs text-slate-500 font-medium font-mono uppercase tracking-widest">PHX-HASH-{Math.random().toString(16).substring(7).toUpperCase()}</p>
                   </div>
                   <div className="text-left md:text-right">
                     <p className="text-[10px] text-slate-500 uppercase font-black tracking-widest mb-2">Aggregate Valuation</p>
-                    <p className="text-6xl font-black text-white leading-none">
+                    <p className="text-7xl font-black text-white leading-none tracking-tighter">
                       <span className={`text-${getModeColor(mode)}-500 italic mr-1`}>$</span>{extractResult.total_sum.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </p>
                   </div>
@@ -168,68 +183,68 @@ export const Dashboard: React.FC = () => {
 
                 {/* Intelligent Analysis Banner */}
                 {extractResult.analysis && (
-                  <div className={`mb-10 p-6 rounded-3xl border-2 backdrop-blur-md flex flex-col md:flex-row items-center justify-between gap-6 transition-all animate-in zoom-in-95 duration-500 ${
-                    extractResult.analysis.risk_level === 'high' ? 'bg-red-500/5 border-red-500/20 text-red-500' :
-                    extractResult.analysis.risk_level === 'medium' ? 'bg-orange-500/5 border-orange-500/20 text-orange-500' :
-                    'bg-green-500/5 border-green-500/20 text-green-500'
+                  <div className={`mb-10 p-8 rounded-[2rem] border-2 backdrop-blur-md flex flex-col md:flex-row items-center justify-between gap-6 transition-all animate-in zoom-in-95 duration-500 shadow-2xl ${
+                    extractResult.analysis.risk_level === 'high' ? 'bg-red-500/5 border-red-500/20 text-red-500 shadow-red-500/5' :
+                    extractResult.analysis.risk_level === 'medium' ? 'bg-orange-500/5 border-orange-500/20 text-orange-500 shadow-orange-500/5' :
+                    'bg-green-500/5 border-green-500/20 text-green-500 shadow-green-500/5'
                   }`}>
-                    <div className="flex items-center gap-5">
-                       <div className={`w-4 h-4 rounded-full animate-ping ${
+                    <div className="flex items-center gap-6">
+                       <div className={`w-5 h-5 rounded-full animate-ping ${
                          extractResult.analysis.risk_level === 'high' ? 'bg-red-500' :
                          extractResult.analysis.risk_level === 'medium' ? 'bg-orange-500' :
                          'bg-green-500'
                        }`}></div>
                        <div>
-                         <span className="text-xs font-black uppercase tracking-[0.2em]">Heuristic Risk Check: {extractResult.analysis.risk_level}</span>
-                         <p className="text-[10px] font-bold opacity-70 mt-1">Variance: {extractResult.analysis.price_variance || 'Nominal'}</p>
+                         <span className="text-xs font-black uppercase tracking-[0.3em]">Heuristic Audit: {extractResult.analysis.risk_level} Risk</span>
+                         <p className="text-[10px] font-bold opacity-70 mt-1 uppercase tracking-widest">Price Variance: {extractResult.analysis.price_variance || 'Nominal Range'}</p>
                        </div>
                     </div>
                     {extractResult.analysis.missing_elements.length > 0 && (
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2 justify-center">
                         {extractResult.analysis.missing_elements.map((el, i) => (
-                          <span key={i} className="text-[10px] font-black bg-red-500/10 px-3 py-1 rounded-lg border border-red-500/20">-{el}</span>
+                          <span key={i} className="text-[9px] font-black bg-white/5 px-4 py-1.5 rounded-lg border border-white/5 uppercase">MISSING: {el}</span>
                         ))}
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* Industrial Nomenclature Table */}
+                {/* Industrial Table */}
                 <div className="overflow-x-auto mb-12">
                   <table className="w-full text-left border-collapse">
-                    <thead className="text-[10px] uppercase font-black text-slate-500 border-b border-white/10">
+                    <thead className="text-[10px] uppercase font-black text-slate-500 border-b border-white/5">
                       <tr>
-                        <th className="pb-6 pr-4">Technical Nomenclature</th>
-                        <th className="pb-6 pr-4">SKU / Article</th>
-                        <th className="pb-6 text-right pr-4">Units</th>
-                        <th className="pb-6 text-right">Unit Val</th>
+                        <th className="pb-8 pr-4">Nomenclature & Confidence</th>
+                        <th className="pb-8 pr-4">SKU / Article</th>
+                        <th className="pb-8 text-right pr-4">Units</th>
+                        <th className="pb-8 text-right">Unit Val</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
                       {extractResult.items.map((item, i) => (
-                        <tr key={i} className="group hover:bg-white/[0.03] transition-all duration-300">
-                          <td className="py-6 pr-4">
-                            <div className="flex items-center gap-3">
-                              <span className="text-[10px] font-black text-slate-700">{(i+1).toString().padStart(2, '0')}</span>
+                        <tr key={i} className="group hover:bg-white/[0.02] transition-all duration-300">
+                          <td className="py-8 pr-4">
+                            <div className="flex items-start gap-4">
+                              <span className="text-[10px] font-black text-slate-700 mt-1">{(i+1).toString().padStart(2, '0')}</span>
                               <div>
-                                <p className="font-black text-slate-200 text-sm leading-tight group-hover:text-white transition-colors">{item.name}</p>
+                                <p className="font-black text-slate-200 text-sm leading-none group-hover:text-white transition-colors mb-3">{item.name}</p>
                                 {item.confidence !== undefined && (
-                                  <div className="flex items-center gap-2 mt-2">
-                                    <div className="w-12 h-1 bg-white/5 rounded-full overflow-hidden">
-                                      <div className={`h-full transition-all duration-1000 ${item.confidence > 0.9 ? 'bg-green-500' : 'bg-orange-500'}`} style={{ width: `${item.confidence * 100}%` }}></div>
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-16 h-1 bg-white/5 rounded-full overflow-hidden">
+                                      <div className={`h-full transition-all duration-1000 shadow-[0_0_8px_currentColor] ${item.confidence > 0.9 ? 'bg-green-500' : 'bg-orange-500'}`} style={{ width: `${item.confidence * 100}%` }}></div>
                                     </div>
-                                    <span className="text-[8px] font-black text-slate-600 uppercase">Conf: {(item.confidence * 100).toFixed(0)}%</span>
+                                    <span className="text-[8px] font-black text-slate-600 uppercase tracking-tighter">CONF: {(item.confidence * 100).toFixed(0)}%</span>
                                   </div>
                                 )}
                               </div>
                             </div>
                           </td>
-                          <td className="py-6 pr-4 font-mono text-[11px] font-bold text-orange-500/70 tracking-tighter">{item.article}</td>
-                          <td className="py-6 text-right pr-4">
-                            <span className="text-sm font-black text-slate-300">{item.qty}</span>
-                            <span className="text-[10px] text-slate-600 font-black ml-1.5 uppercase tracking-tighter">{item.unit}</span>
+                          <td className="py-8 pr-4 font-mono text-[11px] font-bold text-orange-500/60 tracking-tighter uppercase">{item.article}</td>
+                          <td className="py-8 text-right pr-4">
+                            <span className="text-base font-black text-slate-300">{item.qty}</span>
+                            <span className="text-[10px] text-slate-600 font-black ml-2 uppercase tracking-tighter">{item.unit}</span>
                           </td>
-                          <td className="py-6 text-right font-black text-white text-base">
+                          <td className="py-8 text-right font-black text-white text-lg tracking-tighter">
                             {item.price.toFixed(2)}
                           </td>
                         </tr>
@@ -238,57 +253,46 @@ export const Dashboard: React.FC = () => {
                   </table>
                 </div>
 
-                {/* Footer Insight Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
-                  <div className="p-8 bg-slate-900/40 border border-white/5 rounded-[2rem] flex flex-col justify-between group hover:border-white/10 transition-colors">
-                    <div>
-                      <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest mb-4 flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className={`text-${getModeColor(mode)}-500`}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                        Intelligence Summary
-                      </p>
-                      <p className="text-sm text-slate-400 leading-relaxed font-medium italic">
-                        "{extractResult.verification_notes}"
-                      </p>
-                    </div>
-                  </div>
-                  
-                  <div className="p-8 bg-slate-900/40 border border-white/5 rounded-[2rem] space-y-6 group hover:border-white/10 transition-colors">
-                    <div>
-                       <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest mb-4">Neural Health Output</p>
-                       <div className="space-y-4">
-                          <div className="flex justify-between items-end">
-                             <span className="text-[10px] font-black text-slate-600 uppercase">Integrity Score</span>
-                             <span className={`text-xs font-black text-${getModeColor(mode)}-500 tracking-tighter`}>99.98% ACCURACY</span>
-                          </div>
-                          <div className="w-full bg-white/[0.03] h-2 rounded-full overflow-hidden shadow-inner">
-                             <div className={`bg-${getModeColor(mode)}-600 h-full w-[99.98%] shadow-lg shadow-${getModeColor(mode)}-600/20`}></div>
-                          </div>
-                       </div>
-                    </div>
-                    <div className="pt-4 border-t border-white/5 flex justify-between items-center text-[9px] font-black text-slate-600 uppercase tracking-[0.2em]">
-                      <span className="flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
-                        LATENCY: {extractResult.metadata.processingTimeMs}MS
-                      </span>
-                      <span className="flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" className="text-green-500"><polyline points="20 6 9 17 4 12"/></svg>
-                        SECURE_TLS_1.3
-                      </span>
-                    </div>
-                  </div>
+                {/* Insight & Latency */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-10 mb-12">
+                   <div className="p-8 glass rounded-[2.5rem] border border-white/5 flex flex-col justify-between group">
+                      <div>
+                        <p className="text-[10px] font-black uppercase text-slate-600 tracking-[0.3em] mb-4 flex items-center gap-2">
+                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className={`text-${getModeColor(mode)}-500`}><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg>
+                           Heuristic Verification
+                        </p>
+                        <p className="text-sm text-slate-400 leading-relaxed font-bold italic opacity-80 group-hover:opacity-100 transition-opacity">
+                          "{extractResult.verification_notes}"
+                        </p>
+                      </div>
+                   </div>
+                   
+                   <div className="p-8 bg-slate-900/60 border border-white/5 rounded-[2.5rem] flex flex-col justify-center gap-6">
+                      <div className="flex justify-between items-end border-b border-white/5 pb-4">
+                         <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Neural Latency</span>
+                         <span className="text-xs font-black text-green-500 tracking-tighter">{extractResult.metadata.processingTimeMs} MS / HIGH-PRIORITY</span>
+                      </div>
+                      <div className="flex justify-between items-center text-[10px] font-black text-slate-600 uppercase tracking-widest">
+                         <span>Compliance: ISO 27001 Ready</span>
+                         <span className="flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
+                            Secure
+                         </span>
+                      </div>
+                   </div>
                 </div>
 
-                {/* Final Actions */}
+                {/* Global Actions */}
                 <div className="flex flex-wrap gap-5">
-                  <button className="flex-1 min-w-[180px] bg-white text-slate-950 py-5 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all shadow-2xl hover:scale-[1.02] active:scale-95">
-                    Stream to ERP
+                  <button className="flex-1 min-w-[200px] bg-white text-slate-950 py-6 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all shadow-2xl hover:scale-[1.02] active:scale-95">
+                    Sync to Enterprise ERP
                   </button>
-                  <button className={`flex-1 min-w-[180px] bg-${getModeColor(mode)}-600 text-white py-5 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-${getModeColor(mode)}-500 transition-all shadow-2xl shadow-${getModeColor(mode)}-600/30 hover:scale-[1.02] active:scale-95`}>
-                    Archive Report
+                  <button className={`flex-1 min-w-[200px] bg-${getModeColor(mode)}-600 text-white py-6 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-${getModeColor(mode)}-500 transition-all shadow-2xl shadow-${getModeColor(mode)}-600/30 hover:scale-[1.02] active:scale-95`}>
+                    Archive & Notify Team
                   </button>
-                  <button className="flex-1 min-w-[180px] glass border border-white/10 text-white py-5 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-white/5 transition-all flex items-center justify-center gap-3">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-                    Export JSON
+                  <button className="flex-1 min-w-[200px] glass border border-white/10 text-white py-6 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-white/5 transition-all flex items-center justify-center gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                    Raw JSON
                   </button>
                 </div>
               </div>
