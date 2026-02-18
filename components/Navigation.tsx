@@ -31,33 +31,35 @@ export const Navigation: React.FC<NavigationProps> = ({ currentView, setView }) 
           onClick={() => setView(AppView.DASHBOARD)}
           className={`hover:text-orange-500 transition-colors ${currentView === AppView.DASHBOARD ? 'text-orange-500' : ''}`}
         >
-          Dashboard
+          Console
         </button>
         <button 
           onClick={() => setView(AppView.PRICING)}
           className={`hover:text-orange-500 transition-colors ${currentView === AppView.PRICING ? 'text-orange-500' : ''}`}
         >
-          Pricing
+          Commercial
         </button>
         <button 
-          onClick={() => setView(AppView.MARKETING_STUDIO)}
-          className={`hover:text-orange-500 transition-colors ${currentView === AppView.MARKETING_STUDIO ? 'text-orange-500' : ''}`}
+          onClick={() => setView(AppView.API_DOCS)}
+          className={`hover:text-orange-500 transition-colors ${currentView === AppView.API_DOCS ? 'text-orange-500' : ''}`}
         >
-          Studio
+          Compliance
         </button>
       </div>
 
       <div className="flex items-center gap-4">
         <div className="hidden lg:flex flex-col items-end mr-4">
-           <span className="text-[8px] font-black text-green-500 uppercase tracking-widest">System Status</span>
-           <span className="text-[10px] font-bold text-white">NORTH_AMERICA_NODE_01</span>
+           <span className="text-[8px] font-black text-green-500 uppercase tracking-widest flex items-center gap-1">
+             <span className="w-1 h-1 bg-green-500 rounded-full animate-ping"></span>
+             Encrypted Tunnel
+           </span>
+           <span className="text-[10px] font-bold text-white">SECURE_NODE_UA_04</span>
         </div>
         <button 
           onClick={() => setView(AppView.DASHBOARD)}
-          className="bg-orange-600 hover:bg-orange-500 px-6 py-2.5 rounded-full text-xs font-black text-white transition-all hover:scale-105 active:scale-95 shadow-xl shadow-orange-600/20 flex items-center gap-2"
+          className="bg-white/5 hover:bg-white/10 border border-white/10 px-6 py-2.5 rounded-full text-xs font-black text-white transition-all hover:scale-105 active:scale-95"
         >
-          <div className="w-1.5 h-1.5 bg-white rounded-full animate-pulse"></div>
-          Console
+          Client Login
         </button>
       </div>
     </nav>

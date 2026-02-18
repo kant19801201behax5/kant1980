@@ -12,16 +12,32 @@ const App: React.FC = () => {
   const [currentView, setView] = useState<AppView>(AppView.LANDING);
 
   return (
-    <div className="min-h-screen bg-slate-950 selection:bg-orange-500/40">
+    <div className="min-h-screen bg-slate-950 selection:bg-orange-500/40 flex flex-col">
       <Navigation currentView={currentView} setView={setView} />
       
-      <main className="animate-in fade-in duration-700">
+      <main className="flex-grow animate-in fade-in duration-700">
         {currentView === AppView.LANDING && <Landing setView={setView} />}
         {currentView === AppView.DASHBOARD && <Dashboard />}
         {currentView === AppView.API_DOCS && <ApiDocs />}
         {currentView === AppView.MARKETING_STUDIO && <MarketingStudio />}
         {currentView === AppView.PRICING && <Pricing setView={setView} />}
       </main>
+
+      {/* Global Footer for Trust */}
+      <footer className="py-12 px-6 border-t border-white/5 glass">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
+           <div className="flex items-center gap-4">
+              <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-600">&copy; 2024 PHOENIX INDUSTRIAL SYSTEMS</span>
+           </div>
+           <div className="flex gap-8 text-[9px] font-black uppercase tracking-widest text-slate-500">
+              <button onClick={() => setView(AppView.API_DOCS)} className="hover:text-white transition-colors">Privacy</button>
+              <button onClick={() => setView(AppView.API_DOCS)} className="hover:text-white transition-colors">Terms</button>
+              <button onClick={() => setView(AppView.API_DOCS)} className="hover:text-white transition-colors">Security</button>
+              <span className="text-slate-800">|</span>
+              <span className="text-slate-600">UKRAINE_NODE_ACTIVE</span>
+           </div>
+        </div>
+      </footer>
 
       {/* Persistence Floating Help / CTA for mobile */}
       <div className="fixed bottom-6 right-6 z-50 md:hidden">
