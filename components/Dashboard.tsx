@@ -94,7 +94,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
         const data = await extractDataFromImage(base64, file.type, mode);
         const finalResult: ExtractionResult = {
           ...data,
-          id: Math.random().toString(36).substr(2, 9),
+          id: Math.random().toString(36).slice(2, 11),
           date: new Date().toLocaleDateString()
         };
         setExtractResult(finalResult);
