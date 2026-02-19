@@ -27,7 +27,7 @@ export const extractDataFromImage = async (
 
   try {
     const response = await ai.models.generateContent({
-      model: 'gemini-3-flash-preview',
+      model: 'gemini-2.0-flash',
       contents: {
         parts: [
           { inlineData: { mimeType, data: base64Data } },
@@ -102,7 +102,7 @@ export const askOracleAboutData = async (
   const ai = getAI();
   try {
     const response = await ai.models.generateContent({
-      model: 'gemini-3-flash-preview',
+      model: 'gemini-2.0-flash',
       contents: `
         Identity: PHOENIX_ORACLE_AGENT. 
         Context: Analyzing ${data.doc_type} for client ${data.client}. Total sum: ${data.total_sum}.
