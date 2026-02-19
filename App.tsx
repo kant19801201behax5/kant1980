@@ -57,14 +57,19 @@ const INITIAL_USERS: UserProfile[] = [
   }
 ];
 
+// Owner email — this is the admin/owner of the platform.
+// Change this to your actual login email when real auth is added.
+const OWNER_EMAIL = "engineering@globex.corp";
+
 const App: React.FC = () => {
   const [currentView, setView] = useState<AppView>(AppView.LANDING);
   const [isSupportOpen, setSupportOpen] = useState(false);
   const [activeError, setActiveError] = useState<string | null>(null);
   const [users, setUsers] = useState<UserProfile[]>(INITIAL_USERS);
-  const [currentUserEmail] = useState<string>("engineering@globex.corp");
+  const [currentUserEmail] = useState<string>(OWNER_EMAIL);
 
   const currentUser = users.find(u => u.email === currentUserEmail) || users[0];
+  const isOwner = currentUser.email === OWNER_EMAIL;
 
   const updateUser = (email: string, updates: Partial<UserProfile>) => {
     setUsers(prev => prev.map(u => u.email === email ? { ...u, ...updates } : u));
@@ -84,7 +89,7 @@ const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 selection:bg-orange-500/40 flex flex-col">
-      <Navigation currentView={currentView} setView={setView} openSupport={() => { setActiveError(null); setSupportOpen(true); }} />
+      <Navigation currentView={currentView} setView={setView} openSupport={() => { setActiveError(null); setSupportOpen(true); }} isOwner={isOwner} />
       
       <main className="flex-grow animate-in fade-in duration-700">
         {currentView === AppView.LANDING && <Landing setView={setView} />}
@@ -111,10 +116,12 @@ const App: React.FC = () => {
               <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-600">&copy; 2024 PHOENIX INDUSTRIAL SYSTEMS</span>
            </div>
            <div className="flex gap-8 text-[9px] font-black uppercase tracking-widest text-slate-500">
-              <button onClick={() => setView(AppView.ADMIN_PANEL)} className="hover:text-white transition-colors">Admin HQ</button>
-              <button onClick={() => setView(AppView.PROFILE)} className="hover:text-white transition-colors">Command Center</button>
+              <button onClick={() => setView(AppView.PROFILE)} className="hover:text-white transition-colors">My Account</button>
+              <button onClick={() => setView(AppView.PRICING)} className="hover:text-white transition-colors">Pricing</button>
               <button onClick={() => setSupportOpen(true)} className="hover:text-white transition-colors">Support Desk</button>
-              <span className="text-slate-600">UKRAINE_NODE_ACTIVE</span>
+              {isOwner && (
+                <button onClick={() => setView(AppView.ADMIN_PANEL)} className="hover:text-orange-500 transition-colors text-orange-700">Admin HQ</button>
+              )}
            </div>
         </div>
       </footer>
