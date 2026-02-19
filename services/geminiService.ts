@@ -76,12 +76,14 @@ export const extractDataFromImage = async (
     if (!text) throw new Error("EMPTY_RESPONSE_FROM_ENGINE");
     
     const parsed = JSON.parse(text.trim());
-    return { 
-      ...parsed, 
-      metadata: { 
+    return {
+      ...parsed,
+      id: `op_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      date: new Date().toISOString().split('T')[0],
+      metadata: {
         processingTimeMs: Date.now() - startTime,
         mode
-      } 
+      }
     };
   } catch (error) {
     console.error("Extraction Error:", error);
