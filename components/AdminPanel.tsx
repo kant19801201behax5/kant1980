@@ -18,18 +18,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ users, updateUser }) => 
   });
 
   const confirmPayment = (u: UserProfile) => {
-    // Determine target tier based on current tier or logic
-    const nextTier = u.subscription.tier === 'Free' ? 'Pro' : 'Enterprise';
-    const limits = { 'Free': 5, 'Pro': 1000, 'Enterprise': 99999 };
-    
+    // Use the tier the client actually requested, fall back to next tier
+    const targetTier = u.subscription.requestedTier
+      || (u.subscription.tier === 'Free' ? 'Pro' : 'Enterprise');
+    const limits: Record<string, number> = { Free: 5, Pro: 1000, Enterprise: 99999 };
+
     updateUser(u.email, {
-      subscription: { 
-        ...u.subscription, 
-        tier: nextTier, 
+      subscription: {
+        ...u.subscription,
+        tier: targetTier,
         paymentStatus: 'verified',
-        status: 'active'
+        status: 'active',
+        requestedTier: undefined,
+        invoiceNumber: undefined
       },
-      creditsLimit: limits[nextTier]
+      creditsLimit: limits[targetTier]
     });
   };
 

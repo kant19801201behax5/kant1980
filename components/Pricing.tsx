@@ -10,21 +10,29 @@ interface PricingProps {
 
 export const Pricing: React.FC<PricingProps> = ({ user, updateUser, setView }) => {
   const [requestSent, setRequestSent] = useState(false);
+  const [invoiceNum, setInvoiceNum] = useState('');
 
   const handleRequest = (plan: string) => {
-    // Simulate updating the user status to 'pending'
+    const tier = plan === 'Professional' ? 'Pro' : 'Enterprise';
+    const year = new Date().getFullYear();
+    const rand = Math.floor(10000 + Math.random() * 90000);
+    const invoiceNumber = `INV-${year}-${rand}`;
+
     updateUser(user.email, {
       subscription: {
         ...user.subscription,
-        paymentStatus: 'pending_verification'
+        paymentStatus: 'pending_verification',
+        requestedTier: tier,
+        invoiceNumber
       }
     });
-    
+
+    setInvoiceNum(invoiceNumber);
     setRequestSent(true);
     setTimeout(() => {
       setRequestSent(false);
       setView(AppView.PROFILE);
-    }, 3000);
+    }, 3500);
   };
 
   const tiers = [
@@ -64,15 +72,21 @@ export const Pricing: React.FC<PricingProps> = ({ user, updateUser, setView }) =
       </div>
 
       {requestSent && (
-        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[200] w-full max-w-md animate-in slide-in-from-top-8">
-           <div className="bg-orange-600 text-white p-6 rounded-3xl shadow-2xl flex items-center gap-4 border border-white/20">
-              <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center shrink-0">
-                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[200] w-full max-w-sm animate-in slide-in-from-top-8 px-4">
+           <div className="bg-slate-900 text-white p-6 rounded-3xl shadow-2xl border border-orange-500/30 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-orange-600 rounded-xl flex items-center justify-center shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <p className="font-black uppercase text-xs tracking-widest text-orange-400">Invoice Generated</p>
               </div>
-              <div>
-                <p className="font-black uppercase text-xs tracking-widest">Transaction Initiated</p>
-                <p className="text-[10px] opacity-80 uppercase font-bold">Verification node active. Redirecting to Command Center...</p>
+              <div className="bg-black/40 rounded-xl p-3">
+                <p className="text-[9px] text-slate-500 uppercase font-bold mb-1">Your invoice number</p>
+                <code className="text-xl font-black text-white font-mono">{invoiceNum}</code>
               </div>
+              <p className="text-[9px] text-slate-400 leading-relaxed">
+                Use this number as the payment reference. Account upgrades automatically after confirmation.
+              </p>
            </div>
         </div>
       )}

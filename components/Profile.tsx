@@ -1,166 +1,365 @@
 
 import React, { useState } from 'react';
-import { AppView, UserProfile, Subscription } from '../types';
+import { AppView, UserProfile, ExtractionResult, ProcessingMode } from '../types';
 
 interface ProfileProps {
   user: UserProfile;
   setView: (view: AppView) => void;
 }
 
+// File type config per processing mode
+const DOC_CONFIG: Record<ProcessingMode, { label: string; format: string; bg: string; text: string; icon: React.ReactNode }> = {
+  [ProcessingMode.INVOICE]: {
+    label: 'Invoice',
+    format: 'PDF',
+    bg: 'bg-orange-600/10',
+    text: 'text-orange-400',
+    icon: (
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+        <polyline points="10 9 9 9 8 9"/>
+      </svg>
+    )
+  },
+  [ProcessingMode.BLUEPRINT]: {
+    label: 'Blueprint',
+    format: 'DWG / PDF',
+    bg: 'bg-blue-600/10',
+    text: 'text-blue-400',
+    icon: (
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <path d="M3 9h18M9 21V9"/>
+        <line x1="13" y1="13" x2="17" y2="13"/>
+        <line x1="13" y1="17" x2="15" y2="17"/>
+      </svg>
+    )
+  },
+  [ProcessingMode.RECONCILIATION]: {
+    label: 'Reconciliation',
+    format: 'XLSX / CSV',
+    bg: 'bg-green-600/10',
+    text: 'text-green-400',
+    icon: (
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <line x1="3" y1="9" x2="21" y2="9"/>
+        <line x1="3" y1="15" x2="21" y2="15"/>
+        <line x1="9" y1="3" x2="9" y2="21"/>
+        <line x1="15" y1="3" x2="15" y2="21"/>
+      </svg>
+    )
+  }
+};
+
+const CreditsBar: React.FC<{ used: number; limit: number }> = ({ used, limit }) => {
+  const pct = limit > 0 ? Math.min((used / limit) * 100, 100) : 0;
+  const color = pct < 50 ? 'bg-green-500' : pct < 80 ? 'bg-orange-500' : 'bg-red-500';
+  const remaining = limit - used;
+  return (
+    <div className="space-y-2">
+      <div className="flex justify-between items-center">
+        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Neural Credits</span>
+        <span className={`text-[10px] font-black uppercase ${pct >= 80 ? 'text-red-400' : 'text-slate-400'}`}>
+          {used.toLocaleString()} / {limit.toLocaleString()}
+        </span>
+      </div>
+      <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden">
+        <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
+      </div>
+      <div className="flex justify-between items-center">
+        <span className={`text-[10px] font-bold ${pct >= 80 ? 'text-red-400' : 'text-green-400'}`}>
+          {remaining.toLocaleString()} remaining
+        </span>
+        <span className="text-[10px] text-slate-600 font-bold">{pct.toFixed(0)}% used</span>
+      </div>
+    </div>
+  );
+};
+
+const HistoryCard: React.FC<{ op: ExtractionResult }> = ({ op }) => {
+  const mode = op.metadata.mode;
+  const cfg = DOC_CONFIG[mode] || DOC_CONFIG[ProcessingMode.INVOICE];
+  return (
+    <div className="group p-5 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/5 hover:border-white/10 transition-all">
+      <div className="flex items-center justify-between gap-4">
+        {/* Left: icon + info */}
+        <div className="flex items-center gap-4 min-w-0">
+          <div className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center ${cfg.bg} ${cfg.text}`}>
+            {cfg.icon}
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-0.5">
+              <p className="font-black text-white text-sm uppercase tracking-tight truncate">{op.client}</p>
+              <span className={`shrink-0 px-2 py-0.5 rounded-full text-[8px] font-black uppercase border ${cfg.bg} ${cfg.text} border-current/20`}>
+                {cfg.format}
+              </span>
+            </div>
+            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
+              {op.date} · {cfg.label}
+            </p>
+          </div>
+        </div>
+
+        {/* Right: amount + credits + actions */}
+        <div className="flex items-center gap-6 shrink-0">
+          <div className="text-right hidden sm:block">
+            <p className="text-lg font-black text-white italic">${op.total_sum.toLocaleString()}</p>
+            <p className="text-[9px] text-slate-500 font-bold uppercase">1 credit used</p>
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-green-500 inline-block"></span>
+            <span className="text-[9px] font-black text-green-500 uppercase hidden sm:inline">Verified</span>
+          </div>
+          <button
+            title="Download"
+            className="w-9 h-9 bg-white/5 rounded-full flex items-center justify-center text-slate-500 hover:text-white hover:bg-white/10 transition-all"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" x2="12" y1="15" y2="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+type FilterMode = 'all' | ProcessingMode;
+
 export const Profile: React.FC<ProfileProps> = ({ user, setView }) => {
+  const [filter, setFilter] = useState<FilterMode>('all');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>(user.subscription.billingCycle);
-  const [autoRenew, setAutoRenew] = useState(user.subscription.autoRenew);
+
+  const totalSpend = user.history.reduce((sum, op) => sum + (op.total_sum || 0), 0);
+  const docCount = user.history.length;
+
+  const filtered = filter === 'all' ? user.history : user.history.filter(op => op.metadata.mode === filter);
+
+  const tierColors: Record<string, string> = {
+    Free:       'bg-slate-700/50 text-slate-300 border-slate-600/30',
+    Pro:        'bg-orange-600/20 text-orange-400 border-orange-500/30',
+    Enterprise: 'bg-blue-600/20 text-blue-400 border-blue-500/30',
+  };
+
+  const isPending = user.subscription.paymentStatus === 'pending_verification';
+  const isVerified = user.subscription.paymentStatus === 'verified';
 
   return (
-    <div className="min-h-screen pt-32 pb-20 px-4 md:px-8 max-w-7xl mx-auto space-y-12">
-      {/* Profile Header */}
-      <div className="flex flex-col lg:flex-row gap-8 justify-between items-start">
-        <div className="space-y-4">
-          <div className="flex items-center gap-6">
-            <div className="w-24 h-24 bg-orange-600 rounded-[2rem] flex items-center justify-center text-4xl font-black text-white shadow-2xl shadow-orange-600/20">
-              {user.email[0].toUpperCase()}
-            </div>
-            <div>
-              <h1 className="text-4xl font-black text-white uppercase italic tracking-tighter">{user.company}</h1>
-              <p className="text-slate-500 font-mono text-xs uppercase tracking-widest">{user.email} // ID: {user.id}</p>
+    <div className="min-h-screen pt-28 pb-20 px-4 md:px-8 max-w-7xl mx-auto space-y-8">
+
+      {/* ── Header ── */}
+      <div className="flex flex-col md:flex-row gap-6 items-start justify-between">
+        <div className="flex items-center gap-5">
+          <div className="w-20 h-20 bg-gradient-to-br from-orange-600 to-orange-800 rounded-[1.5rem] flex items-center justify-center text-3xl font-black text-white shadow-xl shadow-orange-600/20 shrink-0">
+            {user.email[0].toUpperCase()}
+          </div>
+          <div>
+            <h1 className="text-3xl font-black text-white uppercase italic tracking-tighter">{user.company}</h1>
+            <p className="text-slate-500 font-mono text-[10px] uppercase tracking-widest mt-1">{user.email}</p>
+            <div className="flex items-center gap-2 mt-2">
+              <span className="text-[9px] font-black uppercase text-slate-600 tracking-widest">Account ID:</span>
+              <code className="px-2 py-0.5 bg-white/5 border border-white/10 rounded-full text-[10px] font-mono text-orange-400">{user.id}</code>
             </div>
           </div>
         </div>
 
-        <div className="glass border border-white/10 p-8 rounded-[2.5rem] flex gap-12">
-          <div className="text-center">
-            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Finance Link</p>
-            <div className={`px-4 py-2 border rounded-full text-[10px] font-black uppercase transition-all ${
-              user.subscription.paymentStatus === 'verified' ? 'bg-green-500/10 border-green-500/20 text-green-500' :
-              user.subscription.paymentStatus === 'pending_verification' ? 'bg-orange-500/10 border-orange-500/20 text-orange-500 animate-pulse' : 'bg-slate-800 border-white/5 text-slate-500'
-            }`}>
-              {user.subscription.paymentStatus === 'verified' ? 'PAYMENT_OK' : 
-               user.subscription.paymentStatus === 'pending_verification' ? 'VERIFYING_BANK_DOCS' : 'IDLE'}
-            </div>
+        {/* Status badge */}
+        <div className={`flex items-center gap-2 px-5 py-3 rounded-2xl border text-sm font-black uppercase tracking-widest ${
+          isVerified ? 'bg-green-500/10 border-green-500/20 text-green-400' :
+          isPending  ? 'bg-orange-500/10 border-orange-500/20 text-orange-400 animate-pulse' :
+                       'bg-slate-800 border-white/5 text-slate-500'
+        }`}>
+          <span className={`w-2 h-2 rounded-full ${isVerified ? 'bg-green-500' : isPending ? 'bg-orange-400' : 'bg-slate-600'}`}></span>
+          {isVerified ? 'Account Active' : isPending ? 'Payment Pending' : 'Free Tier'}
+        </div>
+      </div>
+
+      {/* ── 4 stat cards ── */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {/* Credits */}
+        <div className="md:col-span-2 glass border border-white/10 rounded-2xl p-6">
+          <CreditsBar used={user.creditsUsed} limit={user.creditsLimit} />
+        </div>
+        {/* Plan */}
+        <div className="glass border border-white/10 rounded-2xl p-6 flex flex-col justify-between">
+          <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">Current Plan</p>
+          <div className="space-y-1">
+            <span className={`inline-flex px-3 py-1 rounded-full border text-sm font-black uppercase ${tierColors[user.subscription.tier]}`}>
+              {user.subscription.tier}
+            </span>
+            {isPending && (
+              <p className="text-[9px] text-orange-400 font-bold uppercase animate-pulse">
+                ↑ Upgrade Pending
+              </p>
+            )}
           </div>
-          <div className="text-center">
-             <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Neural Quota</p>
-             <p className="text-xl font-black text-white">{(user.creditsLimit - user.creditsUsed).toLocaleString()} <span className="text-[10px] text-orange-500 italic">Remaining</span></p>
+        </div>
+        {/* Docs processed */}
+        <div className="glass border border-white/10 rounded-2xl p-6 flex flex-col justify-between">
+          <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">Docs Processed</p>
+          <div>
+            <p className="text-3xl font-black text-white">{docCount}</p>
+            <p className="text-[10px] text-slate-500 font-bold uppercase">
+              Total: <span className="text-white">${totalSpend.toLocaleString()}</span>
+            </p>
           </div>
         </div>
       </div>
 
+      {/* ── Main area ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left: Subscription Control */}
-        <div className="lg:col-span-4 space-y-8">
-          <div className="glass border border-orange-500/20 rounded-[3rem] p-10 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-orange-600/10 rounded-full blur-3xl"></div>
-            <h3 className="text-xl font-black text-white uppercase mb-8 flex items-center gap-3 italic">
-              Billing Matrix
-            </h3>
 
-            <div className="space-y-6">
-              <div className="p-6 bg-white/5 rounded-2xl border border-white/5">
-                <div className="flex justify-between items-center mb-1">
-                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Current Active Tier</p>
-                  {user.subscription.paymentStatus === 'pending_verification' && (
-                    <span className="text-[8px] font-black text-orange-500 uppercase animate-pulse">Upgrade Pending</span>
-                  )}
-                </div>
-                <p className="text-3xl font-black text-white uppercase italic">{user.subscription.tier}</p>
+        {/* Left: Billing */}
+        <div className="lg:col-span-4 space-y-6">
+          <div className="glass border border-orange-500/20 rounded-[2rem] p-8 relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-orange-600/5 rounded-full blur-3xl pointer-events-none"></div>
+            <h3 className="text-base font-black text-white uppercase mb-6 italic tracking-tight">Billing &amp; Plan</h3>
+
+            <div className="space-y-4">
+              {/* Current tier */}
+              <div className="p-4 bg-white/5 rounded-xl border border-white/5">
+                <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">Active Tier</p>
+                <p className="text-2xl font-black text-white uppercase italic">{user.subscription.tier}</p>
               </div>
 
-              {user.subscription.paymentStatus === 'pending_verification' && (
-                <div className="p-4 bg-orange-600/10 border border-orange-500/20 rounded-xl">
-                   <p className="text-[9px] text-orange-400 font-bold uppercase leading-relaxed">
-                     Our treasury node is currently verifying your SWIFT/SEPA transfer. Access will be provisioned within 2-4 hours.
-                   </p>
+              {/* Pending invoice box */}
+              {isPending && user.subscription.invoiceNumber && (
+                <div className="p-4 bg-orange-600/10 border border-orange-500/20 rounded-xl space-y-2">
+                  <p className="text-[9px] font-black text-orange-400 uppercase tracking-widest">Invoice Generated</p>
+                  <code className="block text-lg font-black text-white font-mono">{user.subscription.invoiceNumber}</code>
+                  <p className="text-[9px] text-orange-300/70 leading-relaxed">
+                    Transfer payment with this number in the reference field. Access activates automatically once confirmed.
+                  </p>
                 </div>
               )}
 
-              <div className="flex items-center justify-between p-4 bg-slate-950/50 rounded-2xl border border-white/5">
-                <span className="text-[10px] font-black text-slate-400 uppercase">Billing Cycle</span>
-                <div className="flex bg-white/5 p-1 rounded-xl">
-                  <button 
-                    onClick={() => setBillingCycle('monthly')}
-                    className={`px-4 py-2 rounded-lg text-[9px] font-black uppercase transition-all ${billingCycle === 'monthly' ? 'bg-orange-600 text-white' : 'text-slate-500'}`}
-                  >Monthly</button>
-                  <button 
-                    onClick={() => setBillingCycle('yearly')}
-                    className={`px-4 py-2 rounded-lg text-[9px] font-black uppercase transition-all ${billingCycle === 'yearly' ? 'bg-orange-600 text-white' : 'text-slate-500'}`}
-                  >Yearly</button>
+              {isPending && !user.subscription.invoiceNumber && (
+                <div className="p-4 bg-orange-600/10 border border-orange-500/20 rounded-xl">
+                  <p className="text-[9px] text-orange-400 font-bold uppercase leading-relaxed">
+                    Payment request received. Our team will generate your invoice within 1 business hour.
+                  </p>
+                </div>
+              )}
+
+              {/* Billing cycle */}
+              <div className="flex items-center justify-between p-3 bg-slate-950/50 rounded-xl border border-white/5">
+                <span className="text-[10px] font-black text-slate-400 uppercase">Billing</span>
+                <div className="flex bg-white/5 p-1 rounded-lg">
+                  {(['monthly', 'yearly'] as const).map(c => (
+                    <button
+                      key={c}
+                      onClick={() => setBillingCycle(c)}
+                      className={`px-3 py-1.5 rounded-md text-[9px] font-black uppercase transition-all ${billingCycle === c ? 'bg-orange-600 text-white' : 'text-slate-500'}`}
+                    >
+                      {c === 'yearly' ? 'Yearly −20%' : 'Monthly'}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div className="flex items-center justify-between p-4">
-                <span className="text-[10px] font-black text-slate-400 uppercase">Auto-Renewal</span>
-                <button 
-                  onClick={() => setAutoRenew(!autoRenew)}
-                  className={`w-12 h-6 rounded-full relative transition-all ${autoRenew ? 'bg-green-600' : 'bg-slate-700'}`}
-                >
-                  <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all ${autoRenew ? 'translate-x-7' : 'translate-x-1'}`}></div>
-                </button>
+              {/* Next payment */}
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[10px] font-black text-slate-500 uppercase">Next Renewal</span>
+                <span className="text-[10px] font-black text-slate-300">{user.subscription.nextPaymentDate}</span>
               </div>
 
-              <button 
+              <button
                 onClick={() => setView(AppView.PRICING)}
-                className="w-full py-5 bg-white text-slate-950 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all shadow-xl active:scale-95"
+                className="w-full py-4 bg-white text-slate-950 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all shadow-lg active:scale-95"
               >
-                Modify Subscription
+                {user.subscription.tier === 'Free' ? 'Upgrade Plan' : 'Manage Subscription'}
               </button>
             </div>
           </div>
 
-          <div className="glass border border-white/5 rounded-[3rem] p-10">
-            <h3 className="text-sm font-black text-slate-500 uppercase tracking-widest mb-6 italic">Secure Payment Node</h3>
-            <div className="space-y-4">
-               <div className="flex items-center gap-4 p-4 bg-white/5 rounded-2xl border border-white/5 group hover:border-blue-500/30 cursor-pointer transition-all">
-                  <div className="w-10 h-6 bg-slate-800 rounded border border-white/10 flex items-center justify-center">
-                    <span className="text-[8px] font-black italic">BANK</span>
-                  </div>
-                  <span className="text-xs font-mono text-slate-300">WIRE TRANSFER ACTIVE</span>
-               </div>
-               <p className="text-[8px] text-slate-600 uppercase font-black tracking-widest text-center">Formal Invoicing Policy Active</p>
+          {/* Payment method */}
+          <div className="glass border border-white/5 rounded-[2rem] p-8">
+            <h3 className="text-[11px] font-black text-slate-500 uppercase tracking-widest mb-4">Payment Method</h3>
+            <div className="flex items-center gap-3 p-4 bg-white/5 rounded-xl border border-white/5">
+              <div className="w-10 h-7 bg-slate-800 rounded border border-white/10 flex items-center justify-center">
+                <span className="text-[7px] font-black italic text-slate-400">BANK</span>
+              </div>
+              <div>
+                <p className="text-xs font-black text-slate-300 uppercase">Wire / SEPA Transfer</p>
+                <p className="text-[9px] text-slate-600 font-bold uppercase">Formal Invoice Policy</p>
+              </div>
             </div>
+            <p className="text-[8px] text-slate-600 uppercase font-bold mt-3 text-center tracking-widest">
+              Upwork · Bank Wire · SWIFT
+            </p>
           </div>
         </div>
 
-        {/* Right: History & Operations */}
-        <div className="lg:col-span-8 space-y-8">
-           <div className="glass border border-white/10 rounded-[3rem] p-10 min-h-[600px]">
-              <div className="flex justify-between items-center mb-10">
-                <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter">Operation History</h3>
-                <div className="flex gap-2">
-                   <button className="px-4 py-2 bg-white/5 rounded-lg text-[10px] font-black text-slate-500 uppercase hover:text-white transition-all">Export Archive</button>
-                </div>
-              </div>
+        {/* Right: Document history */}
+        <div className="lg:col-span-8">
+          <div className="glass border border-white/10 rounded-[2rem] p-8 min-h-[500px]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+              <h3 className="text-xl font-black text-white uppercase italic tracking-tight">Document History</h3>
 
-              <div className="space-y-4">
-                {user.history.length === 0 ? (
-                  <div className="text-center py-32 opacity-20 uppercase font-black text-slate-600 tracking-widest">No operations recorded</div>
-                ) : (
-                  user.history.map((op) => (
-                    <div key={op.id} className="group p-6 bg-white/[0.02] border border-white/5 rounded-3xl hover:bg-white/5 transition-all flex flex-col md:flex-row justify-between items-center gap-6">
-                      <div className="flex items-center gap-6">
-                         <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-black ${
-                           op.metadata.mode === 'invoice' ? 'bg-orange-600/10 text-orange-500' : 'bg-blue-600/10 text-blue-400'
-                         }`}>
-                           {op.metadata.mode[0].toUpperCase()}
-                         </div>
-                         <div>
-                            <p className="font-black text-white uppercase tracking-tight">{op.client}</p>
-                            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">{op.date} // {op.doc_type}</p>
-                         </div>
-                      </div>
-                      <div className="flex items-center gap-8">
-                         <div className="text-right">
-                            <p className="text-xl font-black text-white italic">${op.total_sum.toLocaleString()}</p>
-                            <p className="text-[9px] text-green-500 font-black uppercase">Verified</p>
-                         </div>
-                         <button className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center text-slate-500 hover:text-white hover:bg-white/10 transition-all">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-                         </button>
-                      </div>
-                    </div>
-                  ))
-                )}
+              {/* Filter tabs */}
+              <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/5">
+                {([
+                  { value: 'all', label: 'All' },
+                  { value: ProcessingMode.INVOICE, label: 'PDF' },
+                  { value: ProcessingMode.BLUEPRINT, label: 'DWG' },
+                  { value: ProcessingMode.RECONCILIATION, label: 'XLSX' },
+                ] as { value: FilterMode; label: string }[]).map(f => (
+                  <button
+                    key={f.value}
+                    onClick={() => setFilter(f.value)}
+                    className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all ${filter === f.value ? 'bg-orange-600 text-white' : 'text-slate-500 hover:text-white'}`}
+                  >
+                    {f.label}
+                    {f.value !== 'all' && (
+                      <span className="ml-1 opacity-60">
+                        {user.history.filter(op => op.metadata.mode === f.value).length}
+                      </span>
+                    )}
+                  </button>
+                ))}
               </div>
-           </div>
+            </div>
+
+            {filtered.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-24 text-center gap-4">
+                <div className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-slate-700">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+                  </svg>
+                </div>
+                <p className="text-[11px] font-black text-slate-700 uppercase tracking-widest">No documents yet</p>
+                <button
+                  onClick={() => setView(AppView.DASHBOARD)}
+                  className="mt-2 px-6 py-3 bg-orange-600/10 border border-orange-500/20 rounded-xl text-orange-400 text-[10px] font-black uppercase tracking-widest hover:bg-orange-600/20 transition-all"
+                >
+                  Scan First Document
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filtered.map(op => (
+                  <HistoryCard key={op.id} op={op} />
+                ))}
+              </div>
+            )}
+
+            {docCount > 0 && (
+              <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between">
+                <p className="text-[10px] text-slate-600 font-black uppercase">
+                  {filtered.length} of {docCount} documents · {filtered.length} credits shown
+                </p>
+                <button className="px-4 py-2 bg-white/5 rounded-lg text-[9px] font-black text-slate-500 uppercase hover:text-white transition-all border border-white/5 hover:border-white/10">
+                  Export Archive
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

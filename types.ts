@@ -62,6 +62,8 @@ export interface Subscription {
   billingCycle: 'monthly' | 'yearly';
   nextPaymentDate: string;
   autoRenew: boolean;
+  invoiceNumber?: string;
+  requestedTier?: 'Pro' | 'Enterprise';
 }
 
 export interface UserProfile {
