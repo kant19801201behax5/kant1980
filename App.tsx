@@ -3,6 +3,7 @@ import React, { useState, Suspense, lazy } from 'react';
 import { Navigation } from './components/Navigation';
 import { Landing } from './components/Landing';
 import { SupportModal } from './components/SupportModal';
+import { FeaturesModal } from './components/FeaturesModal';
 import { AppView, UserProfile, ProcessingMode, ExtractionResult } from './types';
 
 // Lazy-loaded views — each is downloaded only when the user first visits that page.
@@ -69,6 +70,7 @@ const OWNER_EMAIL = "engineering@globex.corp"; // ← CHANGE THIS
 const App: React.FC = () => {
   const [currentView, setView] = useState<AppView>(AppView.LANDING);
   const [isSupportOpen, setSupportOpen] = useState(false);
+  const [isGuideOpen, setGuideOpen] = useState(false);
   const [activeError, setActiveError] = useState<string | null>(null);
   const [users, setUsers] = useState<UserProfile[]>(INITIAL_USERS);
   const [currentUserEmail] = useState<string>(OWNER_EMAIL);
@@ -98,6 +100,7 @@ const App: React.FC = () => {
         currentView={currentView}
         setView={setView}
         openSupport={() => { setActiveError(null); setSupportOpen(true); }}
+        openGuide={() => setGuideOpen(true)}
         isOwner={isOwner}
       />
 
@@ -125,6 +128,7 @@ const App: React.FC = () => {
       </main>
 
       <SupportModal isOpen={isSupportOpen} onClose={() => setSupportOpen(false)} initialError={activeError} />
+      <FeaturesModal isOpen={isGuideOpen} onClose={() => setGuideOpen(false)} />
 
       <footer className="py-12 px-6 border-t border-white/5 glass z-40">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">

@@ -6,10 +6,11 @@ interface NavigationProps {
   currentView: AppView;
   setView: (view: AppView) => void;
   openSupport: () => void;
+  openGuide: () => void;
   isOwner: boolean;
 }
 
-export const Navigation: React.FC<NavigationProps> = ({ currentView, setView, openSupport, isOwner }) => {
+export const Navigation: React.FC<NavigationProps> = ({ currentView, setView, openSupport, openGuide, isOwner }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navigate = (view: AppView) => {
@@ -54,6 +55,15 @@ export const Navigation: React.FC<NavigationProps> = ({ currentView, setView, op
 
         {/* Desktop action buttons */}
         <div className="hidden md:flex items-center gap-4">
+          {/* Feature Guide */}
+          <button
+            onClick={openGuide}
+            title="Feature Guide & Plans"
+            className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 rounded-full border border-white/10 text-slate-400 hover:text-white transition-all"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span className="text-[9px] font-black uppercase tracking-widest">Guide</span>
+          </button>
           <button
             onClick={openSupport}
             className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 rounded-full border border-white/10 text-slate-400 hover:text-white transition-all"
@@ -123,6 +133,13 @@ export const Navigation: React.FC<NavigationProps> = ({ currentView, setView, op
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
               My Account
+            </button>
+            <button
+              onClick={() => { openGuide(); setMobileOpen(false); }}
+              className="w-full py-4 bg-white/5 border border-white/10 rounded-2xl text-sm font-black uppercase tracking-widest text-slate-300 hover:bg-white/10 hover:text-white transition-all flex items-center justify-center gap-2"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              Feature Guide
             </button>
             <button
               onClick={() => { openSupport(); setMobileOpen(false); }}
