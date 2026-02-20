@@ -19,12 +19,13 @@ export const MarketingStudio: React.FC<MarketingStudioProps> = ({ setView }) => 
     setStatus('Authenticating with Google VEO...');
 
     try {
-      // @ts-ignore - aistudio globals safety check
-      if (window.aistudio && typeof window.aistudio.hasSelectedApiKey === 'function') {
-        const hasKey = await window.aistudio.hasSelectedApiKey();
+      // Cast window to any to safely access the aistudio AI Studio global (owner-only feature)
+      const aistudio = (window as any).aistudio;
+      if (aistudio && typeof aistudio.hasSelectedApiKey === 'function') {
+        const hasKey = await aistudio.hasSelectedApiKey();
         if (!hasKey) {
           setStatus('Please select a paid API key for video generation.');
-          await window.aistudio.openSelectKey();
+          await aistudio.openSelectKey();
         }
       }
 

@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 interface SupportModalProps {
   isOpen: boolean;
@@ -11,6 +11,14 @@ export const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose, ini
   const [category, setCategory] = useState<'bug' | 'billing' | 'feature'>('bug');
   const [message, setMessage] = useState(initialError ? `System Error Reported: ${initialError}` : '');
   const [sent, setSent] = useState(false);
+
+  // Sync message with initialError each time modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setMessage(initialError ? `System Error Reported: ${initialError}` : '');
+      setSent(false);
+    }
+  }, [isOpen, initialError]);
 
   if (!isOpen) return null;
 
