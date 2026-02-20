@@ -235,12 +235,23 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
                  <h2 className="text-xl font-black text-white uppercase italic tracking-tighter">AI Assistant</h2>
                  <div className="flex items-center gap-2">
                     <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Web Search</span>
-                    <button 
-                      onClick={() => setUseSearch(!useSearch)}
-                      className={`w-8 h-4 rounded-full relative transition-all ${useSearch ? 'bg-blue-600' : 'bg-slate-800'}`}
-                    >
-                      <div className={`absolute top-0.5 w-3 h-3 bg-white rounded-full transition-all ${useSearch ? 'translate-x-4.5' : 'translate-x-0.5'}`}></div>
-                    </button>
+                    {user.subscription.tier === 'Free' ? (
+                      <div
+                        title="Web Search requires Pro or Enterprise plan"
+                        className="flex items-center gap-1.5 px-2 py-1 bg-white/5 border border-white/10 rounded-full cursor-not-allowed"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="text-slate-600"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <span className="text-[7px] font-black uppercase text-slate-600">Pro+</span>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => setUseSearch(!useSearch)}
+                        title={useSearch ? 'Disable web search' : 'Enable web search'}
+                        className={`w-8 h-4 rounded-full relative transition-all ${useSearch ? 'bg-blue-600' : 'bg-slate-800'}`}
+                      >
+                        <div className={`absolute top-0.5 w-3 h-3 bg-white rounded-full transition-all ${useSearch ? 'translate-x-[18px]' : 'translate-x-0.5'}`}></div>
+                      </button>
+                    )}
                  </div>
                </div>
 
@@ -337,24 +348,49 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-12">
-                   {(['PDF', 'EXCEL', 'CSV', '1C_XML'] as ExportFormat[]).map(fmt => (
-                     <button 
-                       key={fmt} 
-                       onClick={() => handleExport(fmt)}
-                       className={`p-6 rounded-2xl border flex flex-col items-center gap-3 transition-all active:scale-95 ${
-                         fmt === '1C_XML' && user.subscription.tier !== 'Enterprise' ? 'opacity-30 border-white/5 cursor-not-allowed' : 'border-white/10 bg-white/5 hover:bg-orange-600 hover:border-orange-600'
-                       }`}
-                     >
-                       <span className="text-[10px] font-black uppercase tracking-widest">{fmt}</span>
-                       {fmt === '1C_XML' && user.subscription.tier !== 'Enterprise' && <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>}
-                     </button>
-                   ))}
+                   {(['PDF', 'EXCEL', 'CSV', '1C_XML'] as ExportFormat[]).map(fmt => {
+                     const tier = user.subscription.tier;
+                     const locked =
+                       (fmt === '1C_XML' && tier !== 'Enterprise') ||
+                       ((fmt === 'EXCEL' || fmt === 'CSV') && tier === 'Free');
+                     const requiredTier =
+                       fmt === '1C_XML' ? 'Enterprise' :
+                       (fmt === 'EXCEL' || fmt === 'CSV') ? 'Pro+' : null;
+                     return (
+                       <button
+                         key={fmt}
+                         onClick={() => !locked && handleExport(fmt)}
+                         title={locked ? `Requires ${requiredTier} plan` : `Export as ${fmt}`}
+                         className={`p-5 rounded-2xl border flex flex-col items-center gap-2 transition-all ${
+                           locked
+                             ? 'opacity-30 border-white/5 cursor-not-allowed bg-white/[0.02]'
+                             : 'border-white/10 bg-white/5 hover:bg-orange-600 hover:border-orange-600 active:scale-95'
+                         }`}
+                       >
+                         <span className="text-[10px] font-black uppercase tracking-widest">{fmt}</span>
+                         {locked && (
+                           <div className="flex flex-col items-center gap-1">
+                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                             <span className="text-[7px] font-black uppercase text-slate-600">{requiredTier}</span>
+                           </div>
+                         )}
+                       </button>
+                     );
+                   })}
                 </div>
 
-                <div className="flex gap-4">
-                  <button onClick={handleSync} className="flex-1 bg-white text-slate-950 py-6 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all shadow-xl">
-                    {syncStatus === 'syncing' ? 'Syncing...' : 'Sync to ERP'}
+                <div className="flex flex-col gap-2">
+                  <button
+                    onClick={handleSync}
+                    disabled={syncStatus === 'syncing'}
+                    className="flex-1 bg-white/10 border border-white/10 text-slate-400 py-5 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-xl cursor-not-allowed flex items-center justify-center gap-3"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                    {syncStatus === 'syncing' ? 'Syncing...' : syncStatus === 'done' ? '✓ Sync queued' : 'Sync to ERP'}
                   </button>
+                  <p className="text-center text-[8px] font-black uppercase tracking-widest text-slate-700">
+                    Native ERP sync — Coming Q2 2026 · Use XML export for now
+                  </p>
                 </div>
               </div>
             ) : (

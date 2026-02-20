@@ -93,7 +93,7 @@ const PLANS = [
   },
   {
     name: 'Pro',
-    price: 'Contact us',
+    price: '$299',
     period: 'per month',
     badge: 'Most Popular',
     border: 'border-orange-500/40',
@@ -131,7 +131,7 @@ const PLAN_FEATURES: PlanFeature[] = [
   { label: 'Document history',       free: '7 days',   pro: 'Unlimited', enterprise: 'Unlimited' },
   { label: 'API access',             free: CROSS,      pro: CHECK,       enterprise: CHECK },
   { label: 'Uptime SLA',            free: '—',        pro: '99.5%',     enterprise: '99.9%' },
-  { label: 'Support response',       free: 'Email',    pro: '< 24 h',    enterprise: '< 4 h' },
+  { label: 'Support response',       free: 'Email 72h', pro: 'Priority < 24h', enterprise: 'Dedicated < 4h' },
   { label: 'Dedicated account mgr',  free: CROSS,      pro: CROSS,       enterprise: CHECK },
 ];
 

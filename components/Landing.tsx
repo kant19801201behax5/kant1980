@@ -4,9 +4,10 @@ import { AppView } from '../types';
 
 interface LandingProps {
   setView: (view: AppView) => void;
+  openGuide: () => void;
 }
 
-export const Landing: React.FC<LandingProps> = ({ setView }) => {
+export const Landing: React.FC<LandingProps> = ({ setView, openGuide }) => {
   return (
     <div className="pt-20">
       {/* Hero Section */}
@@ -31,7 +32,7 @@ export const Landing: React.FC<LandingProps> = ({ setView }) => {
               <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 group-hover:translate-x-1 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </button>
             <button
-              onClick={() => setView(AppView.API_DOCS)}
+              onClick={openGuide}
               className="w-full sm:w-auto px-12 py-7 glass border border-white/10 hover:bg-white/5 font-black rounded-2xl text-xl transition-all"
             >
               How It Works

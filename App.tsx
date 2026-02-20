@@ -102,6 +102,7 @@ const App: React.FC = () => {
         openSupport={() => { setActiveError(null); setSupportOpen(true); }}
         openGuide={() => setGuideOpen(true)}
         isOwner={isOwner}
+        credits={{ used: currentUser.creditsUsed, limit: currentUser.creditsLimit }}
       />
 
       <main className="flex-grow animate-in fade-in duration-700">
@@ -110,7 +111,7 @@ const App: React.FC = () => {
             <div className="w-10 h-10 border-t-2 border-orange-500 rounded-full animate-spin"></div>
           </div>
         }>
-          {currentView === AppView.LANDING && <Landing setView={setView} />}
+          {currentView === AppView.LANDING && <Landing setView={setView} openGuide={() => setGuideOpen(true)} />}
           {currentView === AppView.DASHBOARD && (
             <Dashboard
               user={currentUser}

@@ -8,9 +8,10 @@ interface NavigationProps {
   openSupport: () => void;
   openGuide: () => void;
   isOwner: boolean;
+  credits?: { used: number; limit: number };
 }
 
-export const Navigation: React.FC<NavigationProps> = ({ currentView, setView, openSupport, openGuide, isOwner }) => {
+export const Navigation: React.FC<NavigationProps> = ({ currentView, setView, openSupport, openGuide, isOwner, credits }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navigate = (view: AppView) => {
@@ -55,6 +56,22 @@ export const Navigation: React.FC<NavigationProps> = ({ currentView, setView, op
 
         {/* Desktop action buttons */}
         <div className="hidden md:flex items-center gap-4">
+          {/* Credits indicator */}
+          {credits && (
+            <div
+              title={`${credits.limit - credits.used} credits remaining`}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-[9px] font-black uppercase tracking-widest ${
+                credits.used >= credits.limit
+                  ? 'bg-red-600/10 border-red-500/30 text-red-400'
+                  : credits.used / credits.limit >= 0.8
+                  ? 'bg-orange-600/10 border-orange-500/30 text-orange-400'
+                  : 'bg-white/5 border-white/10 text-slate-400'
+              }`}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span>{credits.limit - credits.used} left</span>
+            </div>
+          )}
           {/* Feature Guide */}
           <button
             onClick={openGuide}
@@ -127,6 +144,19 @@ export const Navigation: React.FC<NavigationProps> = ({ currentView, setView, op
 
           {/* Action buttons */}
           <div className="flex flex-col gap-3 px-5 pb-10 mt-4 border-t border-white/5 pt-6">
+            {/* Mobile credits */}
+            {credits && (
+              <div className={`flex items-center justify-between px-5 py-4 rounded-2xl border ${
+                credits.used >= credits.limit ? 'bg-red-600/10 border-red-500/20' :
+                credits.used / credits.limit >= 0.8 ? 'bg-orange-600/10 border-orange-500/20' :
+                'bg-white/5 border-white/10'
+              }`}>
+                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Scan Credits</span>
+                <span className={`text-sm font-black ${credits.used >= credits.limit ? 'text-red-400' : credits.used / credits.limit >= 0.8 ? 'text-orange-400' : 'text-white'}`}>
+                  {credits.limit - credits.used} / {credits.limit} remaining
+                </span>
+              </div>
+            )}
             <button
               onClick={() => navigate(AppView.PROFILE)}
               className="w-full py-4 bg-white/5 border border-white/10 rounded-2xl text-sm font-black uppercase tracking-widest text-white hover:bg-white/10 transition-all flex items-center justify-center gap-2"

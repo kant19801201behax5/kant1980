@@ -9,41 +9,39 @@ interface PricingProps {
 }
 
 export const Pricing: React.FC<PricingProps> = ({ user, updateUser, setView }) => {
-  const [requestSent, setRequestSent] = useState(false);
   const [invoiceNum, setInvoiceNum] = useState('');
-  const [showEnterprise, setShowEnterprise] = useState(false);
+  const [invoiceDone, setInvoiceDone] = useState(false);
+  // confirmTier: which tier is being confirmed — null = no dialog open
+  const [confirmTier, setConfirmTier] = useState<'Pro' | 'Enterprise' | null>(null);
+  const [showBankInfo, setShowBankInfo] = useState(false);
 
-  // Pro plan: generates invoice number, sets pending status
-  const handleProRequest = () => {
-    const year = new Date().getFullYear();
-    const rand = Math.floor(10000 + Math.random() * 90000);
-    const invoiceNumber = `INV-${year}-${rand}`;
+  // Step 1 — user clicks "Request Pro Access" → show confirmation dialog
+  const handleProRequest = () => setConfirmTier('Pro');
+  const handleEnterpriseContact = () => setConfirmTier('Enterprise');
 
-    updateUser(user.email, {
-      subscription: {
-        ...user.subscription,
-        paymentStatus: 'pending_verification',
-        requestedTier: 'Pro',
-        invoiceNumber
-      }
-    });
-
-    setInvoiceNum(invoiceNumber);
-    setRequestSent(true);
-    setTimeout(() => {
-      setRequestSent(false);
-      setView(AppView.PROFILE);
-    }, 3500);
+  // Step 2 — user confirms → generate invoice (Pro) or show contact (Enterprise)
+  const handleConfirm = () => {
+    if (confirmTier === 'Pro') {
+      const year = new Date().getFullYear();
+      const rand = Math.floor(10000 + Math.random() * 90000);
+      const invoiceNumber = `INV-${year}-${rand}`;
+      updateUser(user.email, {
+        subscription: {
+          ...user.subscription,
+          paymentStatus: 'pending_verification',
+          requestedTier: 'Pro',
+          invoiceNumber
+        }
+      });
+      setInvoiceNum(invoiceNumber);
+      setInvoiceDone(true);
+    } else if (confirmTier === 'Enterprise') {
+      setShowBankInfo(true);
+    }
+    setConfirmTier(null);
   };
 
-  // Enterprise: separate flow — no invoice, show contact details
-  const handleEnterpriseContact = () => {
-    setShowEnterprise(true);
-    setTimeout(() => setShowEnterprise(false), 6000);
-  };
-
-  // Legacy handler for bank wire section
-  const handleBankRequest = () => handleProRequest();
+  const handleCancelConfirm = () => setConfirmTier(null);
 
   const tiers = [
     {
@@ -60,7 +58,7 @@ export const Pricing: React.FC<PricingProps> = ({ user, updateUser, setView }) =
       name: "Professional",
       price: "$299",
       description: "The standard for logistics and engineering teams.",
-      features: ["1,000 Documents / Month", "PDF · DWG · XLSX Processing", "Dedicated AI Oracle", "Excel & CSV Export", "Email Support 48h"],
+      features: ["1,000 Documents / Month", "PDF · DWG · XLSX Processing", "AI Assistant + Web Search", "Excel & CSV Export", "Priority Support < 24h"],
       button: user.subscription.tier === 'Pro' ? "Current Plan" : "Request Pro Access",
       color: "orange",
       popular: true,
@@ -94,43 +92,96 @@ export const Pricing: React.FC<PricingProps> = ({ user, updateUser, setView }) =
         <p className="text-xl text-slate-400 max-w-2xl mx-auto font-medium leading-relaxed">Secure B2B settlement options. We provide formal invoicing for tax-compliant industrial procurement.</p>
       </div>
 
-      {showEnterprise && (
-        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[200] w-full max-w-sm animate-in slide-in-from-top-8 px-4">
-          <div className="bg-slate-900 text-white p-6 rounded-3xl shadow-2xl border border-blue-500/30 space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-blue-600 rounded-xl flex items-center justify-center shrink-0">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.8 13.8a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.71 3h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 10.09a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      {/* ── Confirmation dialog ── */}
+      {confirmTier && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/90 backdrop-blur-md px-4">
+          <div className="w-full max-w-md bg-slate-900 border border-white/10 rounded-3xl p-8 shadow-2xl space-y-6 animate-in zoom-in-95">
+            <div className="flex items-start gap-4">
+              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${confirmTier === 'Pro' ? 'bg-orange-600/20 text-orange-400' : 'bg-blue-600/20 text-blue-400'}`}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>
               </div>
-              <p className="font-black uppercase text-xs tracking-widest text-blue-400">Enterprise Sales</p>
+              <div>
+                <h3 className="text-lg font-black text-white uppercase tracking-tight">
+                  {confirmTier === 'Pro' ? 'Confirm Pro Access Request' : 'Contact Enterprise Sales'}
+                </h3>
+                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                  {confirmTier === 'Pro'
+                    ? 'This will generate a formal invoice (INV-XXXX) for the Pro plan at $299/month. Use the invoice number as the wire transfer reference.'
+                    : 'This will show our Enterprise contact details. Our team will prepare a custom SLA contract within 24 hours of your email.'}
+                </p>
+              </div>
             </div>
-            <p className="text-[10px] text-slate-300 leading-relaxed">
-              Send a request to <span className="text-white font-bold">support@phoenix-ai.com</span> with your company name, expected monthly volume, and ERP system. We'll prepare a custom SLA contract within 24h.
-            </p>
-            <div className="bg-black/30 rounded-xl p-3 space-y-1">
-              <p className="text-[9px] text-blue-400 font-black uppercase">Included in Enterprise SLA:</p>
-              <p className="text-[9px] text-slate-400">· 99.9% uptime · Support response ≤ 4h · Dedicated manager</p>
+            {confirmTier === 'Pro' && (
+              <div className="p-4 bg-white/5 border border-white/5 rounded-2xl space-y-1">
+                <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Plan details</p>
+                <p className="text-sm font-black text-white">Professional · $299 / month</p>
+                <p className="text-[10px] text-slate-400">1,000 documents · Excel/CSV export · Priority support &lt; 24h</p>
+              </div>
+            )}
+            <div className="flex gap-3">
+              <button
+                onClick={handleCancelConfirm}
+                className="flex-1 py-3.5 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-white/10 hover:text-white transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirm}
+                className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-white transition-all ${confirmTier === 'Pro' ? 'bg-orange-600 hover:bg-orange-500' : 'bg-blue-600 hover:bg-blue-500'}`}
+              >
+                {confirmTier === 'Pro' ? 'Generate Invoice' : 'Show Contact'}
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {requestSent && (
-        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[200] w-full max-w-sm animate-in slide-in-from-top-8 px-4">
-           <div className="bg-slate-900 text-white p-6 rounded-3xl shadow-2xl border border-orange-500/30 space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-orange-600 rounded-xl flex items-center justify-center shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
-                </div>
-                <p className="font-black uppercase text-xs tracking-widest text-orange-400">Invoice Generated</p>
-              </div>
-              <div className="bg-black/40 rounded-xl p-3">
-                <p className="text-[9px] text-slate-500 uppercase font-bold mb-1">Your invoice number</p>
-                <code className="text-xl font-black text-white font-mono">{invoiceNum}</code>
-              </div>
-              <p className="text-[9px] text-slate-400 leading-relaxed">
-                Use this number as the payment reference. Account upgrades automatically after confirmation.
-              </p>
-           </div>
+      {/* ── Enterprise contact info (after confirm) ── */}
+      {confirmTier === null && invoiceDone === false && showBankInfo && (
+        <div className="mb-10 p-8 bg-blue-600/5 border border-blue-500/20 rounded-3xl space-y-3 max-w-2xl mx-auto">
+          <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Enterprise Sales Contact</p>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            Email <span className="text-white font-bold">support@phoenix-ai.com</span> with your company name, expected monthly volume, and ERP system.<br/>
+            We'll prepare a custom SLA contract within 24h.
+          </p>
+          <div className="p-3 bg-black/30 rounded-xl">
+            <p className="text-[9px] text-blue-400 font-black uppercase">Enterprise SLA includes: 99.9% uptime · Response ≤ 4h · Dedicated AM</p>
+          </div>
+          <button onClick={() => setShowBankInfo(false)} className="text-[9px] font-black text-slate-600 uppercase hover:text-slate-400 transition-all">Dismiss</button>
+        </div>
+      )}
+
+      {/* ── Pro invoice generated ── */}
+      {invoiceDone && (
+        <div className="mb-10 p-8 bg-orange-600/5 border border-orange-500/20 rounded-3xl max-w-2xl mx-auto space-y-5 animate-in fade-in">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-orange-600/20 rounded-xl flex items-center justify-center text-orange-400">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <p className="font-black text-orange-400 text-sm uppercase tracking-widest">Invoice Generated</p>
+          </div>
+          <div className="p-4 bg-black/30 rounded-2xl">
+            <p className="text-[9px] text-slate-500 uppercase font-bold mb-1">Invoice reference number</p>
+            <code className="text-2xl font-black text-white font-mono">{invoiceNum}</code>
+          </div>
+          <p className="text-[11px] text-slate-400 leading-relaxed">
+            Include this number as the <strong>payment reference</strong> in your wire/SWIFT transfer.<br/>
+            Your account will upgrade to Pro automatically within 1 business hour of payment confirmation.
+          </p>
+          <div className="flex gap-3">
+            <button
+              onClick={() => setView(AppView.PROFILE)}
+              className="flex-1 py-3.5 bg-white text-slate-950 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-slate-200 transition-all"
+            >
+              View My Account →
+            </button>
+            <button
+              onClick={() => setInvoiceDone(false)}
+              className="px-5 py-3.5 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black text-slate-400 uppercase hover:text-white transition-all"
+            >
+              Close
+            </button>
+          </div>
         </div>
       )}
 
@@ -170,19 +221,32 @@ export const Pricing: React.FC<PricingProps> = ({ user, updateUser, setView }) =
         ))}
       </div>
 
-      <section className="glass border border-white/10 rounded-[4rem] p-16 flex flex-col md:flex-row items-center justify-between gap-12">
-        <div className="max-w-xl">
-           <h4 className="text-3xl font-black text-white mb-4 uppercase tracking-tight italic">Bank Integration?</h4>
-           <p className="text-slate-400 text-sm leading-relaxed font-medium">
-             Our accounting department handles high-value SWIFT/SEPA transfers. Once you initiate a payment, please allow up to 4 hours for manual node verification.
-           </p>
+      <section className="glass border border-white/10 rounded-[4rem] p-12 md:p-16 space-y-8">
+        <div className="flex flex-col md:flex-row items-start justify-between gap-8">
+          <div className="max-w-xl">
+            <h4 className="text-3xl font-black text-white mb-4 uppercase tracking-tight italic">Payment Methods</h4>
+            <p className="text-slate-400 text-sm leading-relaxed font-medium">
+              We accept bank wire (SWIFT/SEPA), Upwork contracts, and local transfers. After selecting a plan above, use your invoice number as the payment reference.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full md:w-auto shrink-0">
+            {[
+              { label: 'SWIFT / SEPA', icon: '🏦', desc: 'International wire' },
+              { label: 'Upwork', icon: '💼', desc: 'Contract escrow' },
+              { label: 'Local Transfer', icon: '🇺🇦', desc: 'UAH / USD invoice' },
+            ].map(m => (
+              <div key={m.label} className="p-5 bg-white/[0.03] border border-white/5 rounded-2xl text-center">
+                <p className="text-2xl mb-2">{m.icon}</p>
+                <p className="text-[10px] font-black text-white uppercase tracking-widest">{m.label}</p>
+                <p className="text-[9px] text-slate-500 font-bold uppercase mt-1">{m.desc}</p>
+              </div>
+            ))}
+          </div>
         </div>
-        <button 
-          onClick={handleBankRequest}
-          className="bg-white text-slate-950 px-12 py-6 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all shadow-2xl active:scale-95"
-        >
-          Request Bank Details
-        </button>
+        <div className="p-5 bg-white/[0.02] border border-white/5 rounded-2xl">
+          <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Processing time</p>
+          <p className="text-[11px] text-slate-300 mt-1">Bank confirmations typically processed within <strong className="text-white">1–4 business hours</strong>. Your account upgrades automatically once payment is verified.</p>
+        </div>
       </section>
     </div>
   );
