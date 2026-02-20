@@ -113,7 +113,7 @@ const App: React.FC = () => {
       <footer className="py-12 px-6 border-t border-white/5 glass z-40">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
            <div className="flex items-center gap-4">
-              <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-600">&copy; 2024 PHOENIX INDUSTRIAL SYSTEMS</span>
+              <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-600">&copy; 2026 PHOENIX INDUSTRIAL SYSTEMS</span>
            </div>
            <div className="flex gap-8 text-[9px] font-black uppercase tracking-widest text-slate-500">
               <button onClick={() => setView(AppView.PROFILE)} className="hover:text-white transition-colors">My Account</button>

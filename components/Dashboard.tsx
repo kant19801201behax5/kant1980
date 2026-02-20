@@ -35,6 +35,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
   const fileInputRef = useRef<HTMLInputElement>(null);
   const oracleEndRef = useRef<HTMLDivElement>(null);
 
+  // Allowed MIME types — whitelist only safe document formats
+  const ALLOWED_TYPES = new Set([
+    'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/tiff',
+    'application/pdf'
+  ]);
+  const MAX_FILE_SIZE_MB = 10;
+  const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+
   const hasCredits = user.creditsUsed < user.creditsLimit;
 
   const scrollToBottom = () => {
@@ -73,10 +81,28 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
 
   const handleFileExtraction = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Reset input so same file can be re-uploaded after error
+    if (fileInputRef.current) fileInputRef.current.value = '';
     if (!file) return;
-    
+
+    // Guard: prevent double-submit
+    if (loading) return;
+
+    // Guard: credit limit
     if (!hasCredits) {
       setError("QUOTA_HALT: 0 Neural Credits remaining. Please upgrade your node.");
+      return;
+    }
+
+    // Guard: file type — check real MIME type (not just extension)
+    if (!ALLOWED_TYPES.has(file.type)) {
+      setError(`SECURITY_BLOCK: File type '${file.type || 'unknown'}' is not allowed. Accepted: JPEG, PNG, WEBP, GIF, TIFF, PDF.`);
+      return;
+    }
+
+    // Guard: file size
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      setError(`SIZE_LIMIT: File exceeds ${MAX_FILE_SIZE_MB}MB limit (${(file.size / 1024 / 1024).toFixed(1)}MB received). Compress the document and retry.`);
       return;
     }
 
@@ -178,13 +204,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
                 </button>
               </div>
             ) : (
-              <div onClick={() => !loading && fileInputRef.current?.click()} className={`border-2 border-dashed rounded-[2rem] p-12 text-center transition-all cursor-pointer flex flex-col items-center gap-5 ${loading ? 'border-slate-800 opacity-50' : 'border-slate-800 hover:border-orange-500/50'}`}>
-                <input type="file" ref={fileInputRef} onChange={handleFileExtraction} className="hidden" accept="image/*,application/pdf" />
+              <div onClick={() => !loading && fileInputRef.current?.click()} className={`border-2 border-dashed rounded-[2rem] p-12 text-center transition-all flex flex-col items-center gap-5 ${loading ? 'border-slate-800 opacity-50 cursor-not-allowed' : 'border-slate-800 hover:border-orange-500/50 cursor-pointer'}`}>
+                <input type="file" ref={fileInputRef} onChange={handleFileExtraction} className="hidden" disabled={loading} accept="image/jpeg,image/png,image/webp,image/gif,image/tiff,application/pdf" />
                 <div className="w-16 h-16 bg-orange-600/10 text-orange-500 rounded-2xl flex items-center justify-center">
                   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
                 </div>
                 <p className="font-black text-white text-lg tracking-tight">Ingest Load</p>
                 <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest italic">1 credit per operation</p>
+                <p className="text-[9px] text-slate-600 font-bold uppercase tracking-widest">PDF · JPG · PNG · WEBP · max 10MB</p>
               </div>
             )}
             
