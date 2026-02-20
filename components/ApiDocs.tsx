@@ -10,8 +10,8 @@ export const ApiDocs: React.FC = () => {
         <div className="flex flex-col md:flex-row items-center gap-8 mb-16 border-b border-white/5 pb-12">
           <div className="w-20 h-20 bg-orange-600 rounded-3xl flex items-center justify-center font-black text-4xl shadow-2xl shadow-orange-600/30 text-white rotate-3">P</div>
           <div className="text-center md:text-left">
-            <h1 className="text-5xl font-black text-white tracking-tighter uppercase italic">Integrity Manifest</h1>
-            <p className="text-orange-500 font-black text-sm uppercase tracking-[0.4em] mt-2">Compliance v4.5 // Enterprise Security</p>
+            <h1 className="text-5xl font-black text-white tracking-tighter uppercase italic">Legal & Support</h1>
+            <p className="text-orange-500 font-black text-sm uppercase tracking-[0.4em] mt-2">Support Contacts · Legal Information</p>
           </div>
         </div>
 
@@ -28,11 +28,11 @@ export const ApiDocs: React.FC = () => {
                     <div className="space-y-4 font-mono text-sm">
                        <div className="flex items-center justify-between p-4 bg-slate-950/50 rounded-xl border border-white/5">
                           <span className="text-slate-500 uppercase font-black text-[10px]">Technical Support:</span>
-                          <span className="text-orange-500 font-black">support@phoenix-ai.tech</span>
+                          <span className="text-orange-500 font-black">support@phoenix-ai.com</span>
                        </div>
                        <div className="flex items-center justify-between p-4 bg-slate-950/50 rounded-xl border border-white/5">
                           <span className="text-slate-500 uppercase font-black text-[10px]">Commercial Inquiries:</span>
-                          <span className="text-blue-500 font-black">billing@phoenix-ai.tech</span>
+                          <span className="text-blue-500 font-black">billing@phoenix-ai.com</span>
                        </div>
                        <div className="flex items-center justify-between p-4 bg-slate-950/50 rounded-xl border border-white/5">
                           <span className="text-slate-500 uppercase font-black text-[10px]">Telegram HQ:</span>
@@ -46,12 +46,12 @@ export const ApiDocs: React.FC = () => {
             <section>
               <div className="flex items-center gap-4 mb-8">
                 <div className="w-1.5 h-10 bg-blue-500 rounded-full"></div>
-                <h2 className="text-3xl font-black text-white tracking-tight uppercase">Malware Protocols</h2>
+                <h2 className="text-3xl font-black text-white tracking-tight uppercase">Data Security</h2>
               </div>
               <div className="p-10 bg-white/5 rounded-[3rem] border border-white/5 relative group hover:border-green-500/30 transition-all">
-                   <h4 className="text-green-500 font-black text-[11px] uppercase tracking-[0.3em] mb-6">Threat Mitigation</h4>
+                   <h4 className="text-green-500 font-black text-[11px] uppercase tracking-[0.3em] mb-6">How We Handle Your Files</h4>
                    <p className="text-sm text-slate-400 leading-relaxed text-justify mb-8 font-medium">
-                     Every file ingested undergo a dual-layer sanitization. We isolate the payload in a virtualized sandbox. Our API acts as a one-way bridge: your data is analyzed and structured.
+                     Every uploaded document is processed in an isolated environment and deleted after extraction. We never store your files or share extracted data with third parties. Your documents are analyzed solely to produce structured output for your use.
                    </p>
                 </div>
             </section>
@@ -67,7 +67,7 @@ export const ApiDocs: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-slate-500 block mb-1">COMPLIANCE_OFFICER:</span>
-                    <span>compliance@phoenix-ai.tech</span>
+                    <span>compliance@phoenix-ai.com</span>
                   </div>
                </div>
                <button className="w-full bg-white text-slate-950 py-5 rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] hover:bg-slate-200 transition-all shadow-xl">

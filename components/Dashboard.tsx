@@ -73,7 +73,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
       }]);
       setTimeout(scrollToBottom, 100);
     } catch (err) {
-      onReportError("ORACLE_INTERFACE_FAULT");
+      onReportError("AI Assistant error. Please try again.");
     } finally {
       setIsSearching(false);
     }
@@ -90,24 +90,24 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
 
     // Guard: credit limit
     if (!hasCredits) {
-      setError("QUOTA_HALT: 0 Neural Credits remaining. Please upgrade your node.");
+      setError("No credits remaining. Please upgrade your plan.");
       return;
     }
 
     // Guard: file type — check real MIME type (not just extension)
     if (!ALLOWED_TYPES.has(file.type)) {
-      setError(`SECURITY_BLOCK: File type '${file.type || 'unknown'}' is not allowed. Accepted: JPEG, PNG, WEBP, GIF, TIFF, PDF.`);
+      setError(`File type '${file.type || 'unknown'}' is not supported. Please upload a JPEG, PNG, WEBP, GIF, TIFF, or PDF.`);
       return;
     }
 
     // Guard: file size
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      setError(`SIZE_LIMIT: File exceeds ${MAX_FILE_SIZE_MB}MB limit (${(file.size / 1024 / 1024).toFixed(1)}MB received). Compress the document and retry.`);
+      setError(`File is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum size is ${MAX_FILE_SIZE_MB} MB.`);
       return;
     }
 
     setLoading(true);
-    setStatus('ISOLATING PAYLOAD...');
+    setStatus('Analyzing document...');
     setError(null);
     setOracleMessages([]);
 
@@ -139,11 +139,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
     const tier = user.subscription.tier;
 
     if (format === '1C_XML' && tier !== 'Enterprise') {
-      onReportError("TIER_RESTRICTION: 1C/ERP XML export requires Enterprise Node.");
+      onReportError("Enterprise plan required for 1C/ERP XML export.");
       return;
     }
     if ((format === 'EXCEL' || format === 'CSV') && tier === 'Free') {
-      onReportError("TIER_RESTRICTION: Tabular export requires Professional Tier.");
+      onReportError("Professional plan required for Excel/CSV export.");
       return;
     }
 
@@ -167,7 +167,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-4 px-4 py-2 bg-slate-900 rounded-full border border-white/5">
              <div className="flex flex-col">
-                <span className="text-[8px] font-black uppercase text-slate-500 tracking-widest">Neural Credits</span>
+                <span className="text-[8px] font-black uppercase text-slate-500 tracking-widest">Credits Used</span>
                 <span className={`text-[10px] font-black uppercase ${hasCredits ? 'text-orange-500' : 'text-red-500'}`}>
                   {user.creditsUsed} / {user.creditsLimit}
                 </span>
@@ -185,22 +185,22 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
             ))}
           </div>
         </div>
-        <button onClick={() => setView(AppView.PROFILE)} className="bg-white/5 hover:bg-white/10 border border-white/10 px-6 py-2 rounded-lg text-[9px] font-black uppercase text-white transition-all">Command Center</button>
+        <button onClick={() => setView(AppView.PROFILE)} className="bg-white/5 hover:bg-white/10 border border-white/10 px-6 py-2 rounded-lg text-[9px] font-black uppercase text-white transition-all">My Account</button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-4 space-y-6">
           <div className="glass border border-white/10 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden">
-            <h2 className="text-2xl font-black mb-8 flex items-center gap-3 uppercase">Gate Access</h2>
+            <h2 className="text-2xl font-black mb-8 flex items-center gap-3 uppercase">Upload Document</h2>
             
             {!hasCredits ? (
               <div className="bg-red-500/10 border border-red-500/20 rounded-[2rem] p-10 text-center space-y-6 animate-pulse">
-                <p className="text-red-500 font-black text-xs uppercase tracking-widest leading-relaxed">System Halted: Neural Quota Depleted</p>
-                <button 
+                <p className="text-red-500 font-black text-xs uppercase tracking-widest leading-relaxed">Credits depleted. Upgrade to continue scanning.</p>
+                <button
                   onClick={() => setView(AppView.PRICING)}
                   className="w-full py-4 bg-red-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest"
                 >
-                  Request Power Surge
+                  Upgrade Plan
                 </button>
               </div>
             ) : (
@@ -209,7 +209,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
                 <div className="w-16 h-16 bg-orange-600/10 text-orange-500 rounded-2xl flex items-center justify-center">
                   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
                 </div>
-                <p className="font-black text-white text-lg tracking-tight">Ingest Load</p>
+                <p className="font-black text-white text-lg tracking-tight">Upload Document</p>
                 <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest italic">1 credit per operation</p>
                 <p className="text-[9px] text-slate-600 font-bold uppercase tracking-widest">PDF · JPG · PNG · WEBP · max 10MB</p>
               </div>
@@ -225,9 +225,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
           {extractResult && (
             <div className={`glass border rounded-[2.5rem] p-8 shadow-2xl transition-all duration-500 ${useSearch ? 'border-blue-500/50 shadow-blue-500/10' : 'border-white/10'}`}>
                <div className="flex justify-between items-center mb-6">
-                 <h2 className="text-xl font-black text-white uppercase italic tracking-tighter">Neural Oracle</h2>
+                 <h2 className="text-xl font-black text-white uppercase italic tracking-tighter">AI Assistant</h2>
                  <div className="flex items-center gap-2">
-                    <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Ground Truth Search</span>
+                    <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Web Search</span>
                     <button 
                       onClick={() => setUseSearch(!useSearch)}
                       className={`w-8 h-4 rounded-full relative transition-all ${useSearch ? 'bg-blue-600' : 'bg-slate-800'}`}
@@ -239,7 +239,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
 
                <div className="h-[300px] overflow-y-auto mb-6 pr-2 space-y-4 custom-scrollbar">
                   {oracleMessages.length === 0 ? (
-                    <p className="text-[10px] text-slate-600 font-black uppercase text-center mt-20 opacity-30">Interrogator Standby...</p>
+                    <p className="text-[10px] text-slate-600 font-black uppercase text-center mt-20 opacity-30">Ask a question about your document...</p>
                   ) : (
                     oracleMessages.map((msg, i) => (
                       <div key={i} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
@@ -249,7 +249,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
                           {msg.content}
                           {msg.sources && msg.sources.length > 0 && (
                             <div className="mt-4 pt-4 border-t border-white/10 space-y-2">
-                               <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Intelligence Citations:</p>
+                               <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Sources:</p>
                                <div className="flex flex-wrap gap-2">
                                  {msg.sources.map((s, idx) => (
                                    <a key={idx} href={s.uri} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-2 py-1 bg-blue-500/10 border border-blue-500/20 rounded text-[9px] text-blue-400 hover:bg-blue-500/20 transition-all">
@@ -267,7 +267,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
                   {isSearching && (
                     <div className="flex gap-2 items-center text-blue-500 animate-pulse">
                       <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce"></div>
-                      <span className="text-[9px] font-black uppercase tracking-widest">Analyzing Web Intelligence...</span>
+                      <span className="text-[9px] font-black uppercase tracking-widest">Searching...</span>
                     </div>
                   )}
                   <div ref={oracleEndRef} />
@@ -278,7 +278,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
                     type="text" 
                     value={oracleQuery}
                     onChange={(e) => setOracleQuery(e.target.value)}
-                    placeholder="Ask Oracle about data..."
+                    placeholder="Ask about your document..."
                     className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-[11px] text-white focus:border-orange-500 outline-none transition-all pr-12"
                   />
                   <button type="submit" className="absolute right-2 top-1.5 w-8 h-8 flex items-center justify-center text-orange-500 hover:text-white transition-all">
@@ -346,14 +346,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
 
                 <div className="flex gap-4">
                   <button onClick={handleSync} className="flex-1 bg-white text-slate-950 py-6 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all shadow-xl">
-                    {syncStatus === 'syncing' ? 'Relaying...' : 'Sync Gateway'}
+                    {syncStatus === 'syncing' ? 'Syncing...' : 'Sync to ERP'}
                   </button>
                 </div>
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center h-full opacity-10">
                 <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="0.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                <p className="text-4xl font-black uppercase italic tracking-tighter mt-8">Ready for Intake</p>
+                <p className="text-4xl font-black uppercase italic tracking-tighter mt-8">Ready to Scan</p>
               </div>
             )}
             

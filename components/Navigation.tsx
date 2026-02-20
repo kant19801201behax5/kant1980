@@ -27,19 +27,19 @@ export const Navigation: React.FC<NavigationProps> = ({ currentView, setView, op
           onClick={() => setView(AppView.LANDING)}
           className={`hover:text-white transition-colors py-2 ${currentView === AppView.LANDING ? 'text-orange-500' : 'text-slate-500'}`}
         >
-          Intelligence
+          Home
         </button>
         <button
           onClick={() => setView(AppView.DASHBOARD)}
           className={`hover:text-white transition-colors py-2 ${currentView === AppView.DASHBOARD ? 'text-orange-500' : 'text-slate-500'}`}
         >
-          Console
+          Dashboard
         </button>
         <button
           onClick={() => setView(AppView.PRICING)}
           className={`hover:text-white transition-colors py-2 ${currentView === AppView.PRICING ? 'text-orange-500' : 'text-slate-500'}`}
         >
-          Commercial
+          Pricing
         </button>
         {isOwner && (
           <button
@@ -53,7 +53,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentView, setView, op
           onClick={() => setView(AppView.API_DOCS)}
           className={`hover:text-white transition-colors py-2 ${currentView === AppView.API_DOCS ? 'text-orange-500' : 'text-slate-500'}`}
         >
-          Compliance
+          Docs
         </button>
       </div>
 
