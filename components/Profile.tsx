@@ -62,7 +62,7 @@ const CreditsBar: React.FC<{ used: number; limit: number }> = ({ used, limit }) 
   return (
     <div className="space-y-2">
       <div className="flex justify-between items-center">
-        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Neural Credits</span>
+        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Scan Credits</span>
         <span className={`text-[10px] font-black uppercase ${pct >= 80 ? 'text-red-400' : 'text-slate-400'}`}>
           {used.toLocaleString()} / {limit.toLocaleString()}
         </span>

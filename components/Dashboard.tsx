@@ -35,6 +35,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
   const fileInputRef = useRef<HTMLInputElement>(null);
   const oracleEndRef = useRef<HTMLDivElement>(null);
 
+  // Human-readable labels for each processing mode
+  const MODE_LABELS: Record<ProcessingMode, string> = {
+    [ProcessingMode.INVOICE]:       'Invoice',
+    [ProcessingMode.BLUEPRINT]:     'Blueprint',
+    [ProcessingMode.RECONCILIATION]: 'Reconciliation',
+  };
+
   // Allowed MIME types — whitelist only safe document formats
   const ALLOWED_TYPES = new Set([
     'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/tiff',
@@ -150,7 +157,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
     if (format === 'PDF') {
       const doc = new jsPDF() as any;
       doc.setFontSize(22);
-      doc.text('PHOENIX AI - DATA MANIFEST', 14, 20);
+      doc.text('Phoenix AI — Extracted Document Data', 14, 20);
       const tableData = extractResult.items.map(item => [item.name, item.article, `${item.qty} ${item.unit}`, `$${item.price.toFixed(2)}`]);
       doc.autoTable({ startY: 55, head: [['Nomenclature', 'SKU/Article', 'Quantity', 'Unit Value']], body: tableData });
       doc.save(`PHX_${extractResult.client}.pdf`);
@@ -181,7 +188,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, setView, onReportErr
           </div>
           <div className="flex gap-4">
             {Object.values(ProcessingMode).map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={`px-6 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${mode === m ? 'bg-orange-600 text-white' : 'text-slate-500 hover:text-white'}`}>{m}</button>
+              <button key={m} onClick={() => setMode(m)} className={`px-6 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${mode === m ? 'bg-orange-600 text-white' : 'text-slate-500 hover:text-white'}`}>{MODE_LABELS[m]}</button>
             ))}
           </div>
         </div>

@@ -1,15 +1,18 @@
 
-import React, { useState } from 'react';
+import React, { useState, Suspense, lazy } from 'react';
 import { Navigation } from './components/Navigation';
 import { Landing } from './components/Landing';
-import { Dashboard } from './components/Dashboard';
-import { ApiDocs } from './components/ApiDocs';
-import { MarketingStudio } from './components/MarketingStudio';
-import { Pricing } from './components/Pricing';
 import { SupportModal } from './components/SupportModal';
-import { Profile } from './components/Profile';
-import { AdminPanel } from './components/AdminPanel';
 import { AppView, UserProfile, ProcessingMode, ExtractionResult } from './types';
+
+// Lazy-loaded views — each is downloaded only when the user first visits that page.
+// This splits the JS bundle and cuts initial load time significantly.
+const Dashboard      = lazy(() => import('./components/Dashboard').then(m => ({ default: m.Dashboard })));
+const ApiDocs        = lazy(() => import('./components/ApiDocs').then(m => ({ default: m.ApiDocs })));
+const MarketingStudio = lazy(() => import('./components/MarketingStudio').then(m => ({ default: m.MarketingStudio })));
+const Pricing        = lazy(() => import('./components/Pricing').then(m => ({ default: m.Pricing })));
+const Profile        = lazy(() => import('./components/Profile').then(m => ({ default: m.Profile })));
+const AdminPanel     = lazy(() => import('./components/AdminPanel').then(m => ({ default: m.AdminPanel })));
 
 const INITIAL_USERS: UserProfile[] = [
   {
@@ -21,21 +24,21 @@ const INITIAL_USERS: UserProfile[] = [
       status: 'active',
       paymentStatus: 'verified',
       billingCycle: 'monthly',
-      nextPaymentDate: "2024-12-15",
+      nextPaymentDate: "2026-12-15",
       autoRenew: true
     },
     creditsUsed: 45,
     creditsLimit: 1000,
     history: [
-      { 
-        id: "op_1", 
-        client: "Tesla Giga Berlin", 
-        total_sum: 45200.50, 
-        date: "2024-11-01", 
-        doc_type: "INVOICE", 
-        items: [], 
-        verification_notes: "OK", 
-        metadata: { processingTimeMs: 1200, mode: ProcessingMode.INVOICE } 
+      {
+        id: "op_1",
+        client: "Tesla Giga Berlin",
+        total_sum: 45200.50,
+        date: "2026-02-01",
+        doc_type: "INVOICE",
+        items: [],
+        verification_notes: "OK",
+        metadata: { processingTimeMs: 1200, mode: ProcessingMode.INVOICE }
       }
     ]
   },
@@ -48,7 +51,7 @@ const INITIAL_USERS: UserProfile[] = [
       status: 'active',
       paymentStatus: 'idle',
       billingCycle: 'monthly',
-      nextPaymentDate: "2024-12-30",
+      nextPaymentDate: "2026-12-30",
       autoRenew: false
     },
     creditsUsed: 5,
@@ -57,9 +60,11 @@ const INITIAL_USERS: UserProfile[] = [
   }
 ];
 
-// Owner email — this is the admin/owner of the platform.
-// Change this to your actual login email when real auth is added.
-const OWNER_EMAIL = "engineering@globex.corp";
+// ─── OWNER CONFIGURATION ─────────────────────────────────────────────────────
+// This email determines who has admin/owner access (Admin HQ, Studio).
+// ⚠️  UPDATE THIS to your real login email before going live.
+// When real authentication is added, replace this constant with a role check.
+const OWNER_EMAIL = "engineering@globex.corp"; // ← CHANGE THIS
 
 const App: React.FC = () => {
   const [currentView, setView] = useState<AppView>(AppView.LANDING);
@@ -89,23 +94,34 @@ const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 selection:bg-orange-500/40 flex flex-col">
-      <Navigation currentView={currentView} setView={setView} openSupport={() => { setActiveError(null); setSupportOpen(true); }} isOwner={isOwner} />
-      
+      <Navigation
+        currentView={currentView}
+        setView={setView}
+        openSupport={() => { setActiveError(null); setSupportOpen(true); }}
+        isOwner={isOwner}
+      />
+
       <main className="flex-grow animate-in fade-in duration-700">
-        {currentView === AppView.LANDING && <Landing setView={setView} />}
-        {currentView === AppView.DASHBOARD && (
-          <Dashboard 
-            user={currentUser} 
-            setView={setView} 
-            onReportError={openErrorReport} 
-            onExtractionComplete={handleExtractionComplete}
-          />
-        )}
-        {currentView === AppView.PROFILE && <Profile user={currentUser} setView={setView} />}
-        {currentView === AppView.API_DOCS && <ApiDocs />}
-        {currentView === AppView.MARKETING_STUDIO && <MarketingStudio setView={setView} />}
-        {currentView === AppView.PRICING && <Pricing user={currentUser} updateUser={updateUser} setView={setView} />}
-        {currentView === AppView.ADMIN_PANEL && <AdminPanel users={users} updateUser={updateUser} />}
+        <Suspense fallback={
+          <div className="flex items-center justify-center min-h-[60vh]">
+            <div className="w-10 h-10 border-t-2 border-orange-500 rounded-full animate-spin"></div>
+          </div>
+        }>
+          {currentView === AppView.LANDING && <Landing setView={setView} />}
+          {currentView === AppView.DASHBOARD && (
+            <Dashboard
+              user={currentUser}
+              setView={setView}
+              onReportError={openErrorReport}
+              onExtractionComplete={handleExtractionComplete}
+            />
+          )}
+          {currentView === AppView.PROFILE        && <Profile user={currentUser} setView={setView} />}
+          {currentView === AppView.API_DOCS        && <ApiDocs />}
+          {currentView === AppView.MARKETING_STUDIO && <MarketingStudio setView={setView} />}
+          {currentView === AppView.PRICING          && <Pricing user={currentUser} updateUser={updateUser} setView={setView} />}
+          {currentView === AppView.ADMIN_PANEL      && <AdminPanel users={users} updateUser={updateUser} />}
+        </Suspense>
       </main>
 
       <SupportModal isOpen={isSupportOpen} onClose={() => setSupportOpen(false)} initialError={activeError} />
